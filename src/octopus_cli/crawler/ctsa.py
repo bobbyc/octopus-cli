@@ -346,38 +346,59 @@ def ctsa_soup_parse_team_inquiry_form(soup, tag_form_name="aspnetForm"):
                     
     return form_data, options_map
 
+def _strip_gridview_pager_rows(table) -> BeautifulSoup:
+    """Return a copy of ``table`` with ASP.NET GridView pager rows removed.
+
+    Working on a copy preserves pager links in the caller's original soup so
+    pagination loops can still inspect ``__doPostBack(..., 'Page$N')``.
+    """
+    table_copy = BeautifulSoup(str(table), "lxml")
+    target = table_copy.find("table") or table_copy
+
+    for tr in list(target.find_all("tr")):
+        if tr.attrs is None or tr.find_parent("table") is not target:
+            continue
+        classes = tr.get("class") or []
+        if "cssPager" in classes:
+            tr.decompose()
+            continue
+        # Handle <tbody>-wrapped ASP.NET pagers without cssPager class
+        if tr.find("table") is not None:
+            has_page_link = any(
+                "Page$" in (a.get("href") or "")
+                for a in tr.find_all("a", href=True)
+            )
+            if has_page_link:
+                tr.decompose()
+
+    return target
+
+
 def ctsa_soup_parse_team_inquiry_table(soup):
     table = soup.find('table', id='ctl00_ContentPlaceHolder1_GV_Race')
     if not table:
-         table = soup.find('table', id='ctl00_ContentPlaceHolder1_GridView1')
+        table = soup.find('table', id='ctl00_ContentPlaceHolder1_GridView1')
     if not table:
         return pd.DataFrame()
-        
-    df = pd.read_html(StringIO(str(table)), header=0)[0]
-    
-    # Check for pagination row
-    has_pager = False
-    pager_rows = table.find_all('tr', class_='cssPager')
-    if not pager_rows:
-        trs = table.find_all('tr', recursive=False)
-        if trs and trs[-1].find('table'):
-            has_pager = True
-    else:
-        has_pager = True
-        
-    if has_pager:
-        df = df[:-1]
-    
-    # standardize columns
-    expected_cols = ["名次", "姓名", "單位名稱", "成績", "分數", "備註"]
-    # map to standard expected by our output formatter
-    # we'll map "單位" to "單位名稱"
+
+    clean_table = _strip_gridview_pager_rows(table)
+    rows = clean_table.find_all("tr")
+    if len(rows) <= 1:
+        return pd.DataFrame()
+
+    df = pd.read_html(StringIO(str(clean_table)), header=0)[0]
+
+    # Drop any residual numeric-only pager row if present
+    if not df.empty and "序號" in df.columns:
+        df = df[df["序號"].astype(str).str.strip().ne("")].copy()
+
+    # Map to standard column names while preserving raw fields
     if "單位" in df.columns and "單位名稱" not in df.columns:
-         df = df.rename(columns={"單位": "單位名稱"})
+        df = df.rename(columns={"單位": "單位名稱"})
     if "參賽者" in df.columns and "姓名" not in df.columns:
-         df["姓名"] = df["參賽者"]
-         
+        df["姓名"] = df["參賽者"]
+
     if "項目名稱" in df.columns:
-        df[["歲級", "項目"]] = df["項目名稱"].str.extract(r"^(.*?)游泳\s+(.*)$")
-         
-    return df
+        df[["歲級", "項目"]] = df["項目名稱"].astype(str).str.extract(r"^(.*?)游泳\s*(.*)$")
+
+    return df.reset_index(drop=True)

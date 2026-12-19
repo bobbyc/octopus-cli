@@ -4,6 +4,7 @@ from pathlib import Path
 from octopus_cli.crawler.ctsa_api import (
     CTSAAPIHandler, ctsa_game_data_url, Meet, 
     ctsa_soup_parse_meet_events_table, ctsa_results_to_standard_schema,
+    ctsa_team_results_to_standard_schema,
     download_meet_to_origin, combine_from_origin
 )
 from octopus_cli.tool.path_safety import sanitize_filename
@@ -380,6 +381,7 @@ def get_results(
 def program_command(
     meet_id: Optional[str] = typer.Argument(None, help="Meet ID (Activity_ID)"),
     output_dir: Path = typer.Option(Path("."), "--output-dir", "--output", "-o", help="Output directory"),
+    year: Optional[int] = typer.Option(None, help="Filter by year (e.g. 115)"),
     cache_dir: Optional[Path] = typer.Option(None, help="Cache directory"),
 ):
     """
@@ -388,7 +390,10 @@ def program_command(
     If no MEET_ID is provided, lists available meets with their IDs.
     If MEET_ID is provided, saves a text file with links to the resources.
     """
-    handler = CTSAAPIHandler(cache_dir=str(cache_dir) if cache_dir else None)
+    handler = CTSAAPIHandler(
+        year=year,
+        cache_dir=str(cache_dir) if cache_dir else None,
+    )
     
     if meet_id is None:
         try:
@@ -428,6 +433,7 @@ def program_command(
 def get_records(
     output_dir: Path = typer.Option(Path("."), "--output", "-o", help="Output directory"),
     meet: Optional[str] = typer.Option(None, "--meet", "-m", help="Specific Meet/Activity Name or ID (substring match allowed, default fetches all)"),
+    year: Optional[int] = typer.Option(None, help="Filter by year (e.g. 115)"),
     cache_dir: Optional[Path] = typer.Option(None, help="Cache directory"),
     fixture_dir: Optional[Path] = typer.Option(None, help="Fixture directory"),
 ):
@@ -437,6 +443,7 @@ def get_records(
     If no Meet is provided, fetches all activities into separate CSV files.
     """
     handler = CTSAAPIHandler(
+        year=year,
         cache_dir=str(cache_dir) if cache_dir else None,
         fixture_dir=str(fixture_dir) if fixture_dir else None,
     )
@@ -629,6 +636,8 @@ def get_team_results(
         rprint("[yellow]No results found or published yet.[/yellow]")
         return
         
+    std_df = ctsa_team_results_to_standard_schema(df, meet_name=target_meet.name)
+
     safe_name = _safe_filename(target_meet.name)
     suffix = ""
     if team: suffix += f"_{_safe_filename(team)}"
@@ -636,17 +645,17 @@ def get_team_results(
     
     output_dir.mkdir(parents=True, exist_ok=True)
     out_file = output_dir / f"{safe_name}{suffix}.csv"
-    df.to_csv(out_file, index=False, encoding="utf-8")
+    std_df.to_csv(out_file, index=False, encoding="utf-8-sig")
     
-    rprint(f"[green]Saved {len(df)} records to:[/green] {out_file}")
+    rprint(f"[green]Saved {len(std_df)} records to:[/green] {out_file}")
     
     out_table = Table(title=f"Team Results Preview (Top 10)")
-    cols = ["名次", "姓名", "項目", "單位名稱", "成績", "備註"]
+    cols = ["名次", "姓名", "項目", "單位名稱", "比賽成績", "賽制", "備註"]
     for c in cols:
-        if c in df.columns:
+        if c in std_df.columns:
             out_table.add_column(c)
             
-    for _, row in df.head(10).iterrows():
-        out_table.add_row(*[str(row.get(c, "")) for c in cols if c in df.columns])
+    for _, row in std_df.head(10).iterrows():
+        out_table.add_row(*[str(row.get(c, "")) for c in cols if c in std_df.columns])
         
     console.print(out_table)

@@ -26,8 +26,8 @@ Source: CTSA (`ctsa.utk.com.tw`). Code: `cli/ctsa.py`.
 | :--- | :--- | :--- |
 | `oc ctsa ls` | `--meet`, `--year`, `--html`, `--output-dir`/`-o`, `--write-html`/`--save-html`, `--debug/--no-debug`, `--cache-dir`, `--fixture-dir`, `--score-page-link`, `--origin-dir` | List meets, or list events for `--meet`. |
 | `oc ctsa get` | `--meet`/`-m`, `--event`/`-e`, `--input-file`, `--output-dir`/`-o`, `--origin-dir`, `--save-html`/`--write-html`, `--html`, `--debug/--no-debug`, `--cache-dir`, `--fixture-dir`, `--year` | Download event reports to `origin/` and combine into CSV. |
-| `oc ctsa program` | `[meet_id]`, `--output-dir`/`-o`, `--cache-dir` | List meets, or save program resource links to text file. |
-| `oc ctsa record` | `--output`/`-o`, `--meet`/`-m`, `--cache-dir`, `--fixture-dir` | Get CTSA best records into CSV files. |
+| `oc ctsa program` | `[meet_id]`, `--output-dir`/`-o`, `--year`, `--cache-dir` | List meets, or save program resource links to text file. |
+| `oc ctsa record` | `--output`/`-o`, `--meet`/`-m`, `--year`, `--cache-dir`, `--fixture-dir` | Get CTSA best records into CSV files. |
 | `oc ctsa team` | `--meet`/`-m`, `--team`/`-t`, `--name`/`-n`, `--output-dir`/`-o`, `--max-pages`, `--year`, `--cache-dir`, `--fixture-dir` | Query team or athlete results. |
 
 ### 3.2 `tps`

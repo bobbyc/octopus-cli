@@ -23,12 +23,12 @@
 
 ### 2.1 URL and HTTP
 
-- **REQ-CTSA-001**: The function `ctsa_game_data_url(year=None)` returns the default `game_data.aspx` URL when `year` is `None` or empty.
-- **REQ-CTSA-002**: The function `ctsa_game_data_url(year=<y>)` returns `https://ctsa.utk.com.tw/CTSA_<y>/public/race/game_data.aspx`. The value `<y>` has 1 to 3 digits.
+- **REQ-CTSA-001**: `ctsa_game_data_url()`, `ctsa_practice_url()`, `ctsa_best_record_url()` and `ctsa_team_inquiry_url()` return default `/CTSA/...` URLs when `year` is `None` or empty.
+- **REQ-CTSA-002**: When `year=<y>` has 1 to 3 digits (with optional `CTSA_` prefix), the URL helpers return `https://ctsa.utk.com.tw/CTSA_<y>/...`. `CTSAAPIHandler` infers `year` from `game_data_url` if `year` is omitted.
 - **REQ-CTSA-003**: The function accepts the prefix `CTSA_` (for example `CTSA_114`). It removes the prefix before it makes the URL.
 - **REQ-CTSA-004**: The function raises `ValueError` for a year that is not 1 to 3 digits.
 - **REQ-CTSA-005**: The class `CTSAAPIHandler` sends a browser-like `User-Agent`, `Accept`, and `Accept-Language: zh-TW` header. The server can block the default `python-requests` agent.
-- **REQ-CTSA-006**: The handler sends a `Referer` header for event list, report and inquiry requests.
+- **REQ-CTSA-006**: The handler sends a `Referer` header for event list, report and inquiry requests. It waits `request_delay` seconds (default `0.25`) between live network requests and keeps `SessionAPIHandler.cache_dir=None` to avoid duplicate cache files.
 
 ### 2.2 Fixture-first fetch order
 
@@ -86,7 +86,7 @@ The class `CTSAReportScorePage` parses one `Report_Score.aspx` page.
 - **REQ-CTSA-063**: The function uses `Unknown` as the folder name when the age group is empty. It uses `Event_<id>` when the event name is empty.
 - **REQ-CTSA-064**: With `event_id`, the function downloads only the event with that `賽程編號`.
 - **REQ-CTSA-065**: The function prints an error for a failed event and continues with the next event.
-- **REQ-CTSA-066**: The function `combine_from_origin()` reads each folder that contains both `metadata.json` and `results.csv`. It converts each table to the standard schema and joins all tables.
+- **REQ-CTSA-066**: `combine_from_origin()` reads `results.csv` with `encoding="utf-8-sig"`, sorts event folders numerically by `metadata.json` `event_index` (then folder path), converts each table to the standard schema, and joins all tables.
 
 ### 2.7 Standard schema conversion
 
@@ -120,9 +120,9 @@ The class `CTSAReportScorePage` parses one `Report_Score.aspx` page.
 - **REQ-CTSA-102**: The `--team` value selects the first option of `ctl00$ContentPlaceHolder1$DD_Parent_Unit_Name` that is equal to the value or contains it. The option `請選擇` is ignored.
 - **REQ-CTSA-103**: The `--name` value goes into `ctl00$ContentPlaceHolder1$TB_Search_Str`.
 - **REQ-CTSA-104**: The handler reads all result pages. It follows `__doPostBack(..., 'Page$<n+1>')` links and stops when no next link exists or at `--max-pages`.
-- **REQ-CTSA-105**: The parser reads the table `ctl00_ContentPlaceHolder1_GV_Race` (or `GridView1`). It removes the last row when the table has a pager row.
-- **REQ-CTSA-106**: The parser renames `單位` to `單位名稱`. It copies `參賽者` to `姓名`. It splits `項目名稱` into `歲級` and `項目` at `游泳`.
-- **REQ-CTSA-107**: The command writes `<meet name>[_<team>][_<name>].csv`.
+- **REQ-CTSA-105**: The parser strips ASP.NET GridView pager rows (`cssPager` or nested `Page$` tables) on a copy of the table so original `soup` keeps `Page$` links for pagination.
+- **REQ-CTSA-106**: The parser renames `單位` to `單位名稱`, copies `參賽者` to `姓名`, and splits `項目名稱` into `歲級` and `項目` at `游泳`.
+- **REQ-CTSA-107**: `ctsa_team_results_to_standard_schema()` normalizes the result table to the nine standard columns. `oc ctsa team` writes `<meet name>[_<team>][_<name>].csv` in `utf-8-sig`.
 
 ### 2.11 Team report and handbook handlers
 
@@ -142,19 +142,14 @@ See [20-utilities.md](20-utilities.md) for the scripts that use these handlers.
 | `oc ctsa get --input-file <tsv>` | `<name>.raw.csv` and `<name>.csv` | Raw table and standard schema |
 | `oc ctsa program <id>` | `<meet name>_program.txt` | Text |
 | `oc ctsa record` | `<activity name>.csv` | Record schema |
-| `oc ctsa team --meet <id>` | `<meet name>[_<team>][_<name>].csv` | Source columns |
+| `oc ctsa team --meet <id>` | `<meet name>[_<team>][_<name>].csv` | Standard schema (9 columns, `utf-8-sig`) |
 
 The system replaces the characters `\ / : * ? " < > |` in file names with `_`.
 
 ## 4. Known limits
 
 - **Known issue**: `oc ctsa get` accepts `--save-html` and `--html`. The command does not use these options.
-- **Known issue**: The team inquiry URL and the program URL always use the `/CTSA/` path. They ignore `--year`.
 - **Known issue**: With `--fixture-dir`, every best record query reads the same file `best_record_search.html`. Every level and gender then gives the same table.
-- **Known issue**: `results.csv` is written with `utf-8-sig` (BOM). `combine_from_origin()` reads it with `utf-8`. The first column name then starts with `\ufeff` (`組別`). This column is not in the standard schema, so the output is not changed.
-- **Known issue**: `combine_from_origin()` walks the folders with `os.walk()`. It does not sort the folders. The row order can change between file systems.
-- **Known issue**: The class `EventMetadata` declares the field `age_level` two times.
-- **Known issue**: `CTSAAPIHandler` gives `cache_dir` also to `SessionAPIHandler`. A GET can then write a second cache file with a URL-based name.
 - `CTSAReportScorePage.get_dataframe()` keeps raw report times (REQ-CTSA-050); `ctsa_results_to_standard_schema()` normalizes times to `HH:MM:SS.ss`.
 
 ## 5. Related tests

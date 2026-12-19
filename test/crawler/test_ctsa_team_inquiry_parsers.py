@@ -79,3 +79,49 @@ def test_parse_team_inquiry_table():
     assert "項目" in df.columns
     assert df.iloc[0]["歲級"] == "11 & 12歲級男子組"
     assert df.iloc[0]["項目"] == "400公尺混合式"
+
+
+def test_parse_team_inquiry_tbody_pager_without_css_class_and_preserves_soup():
+    html = """
+    <html>
+      <body>
+        <table id="ctl00_ContentPlaceHolder1_GridView1">
+          <tbody>
+            <tr>
+              <th>序號</th><th>賽程編號</th><th>時間</th><th>項目名稱</th><th>賽別</th><th>單位</th><th>參賽者</th><th>成績</th><th>分段成績(僅供參考)</th><th>名次</th><th>狀態</th><th>組次</th><th>水道</th><th>備註</th>
+            </tr>
+            <tr>
+              <td>1</td><td>2</td><td>2026/11/14</td><td>11 & 12歲級女子組游泳 50公尺自由式</td><td>預賽</td><td>範例國小</td><td>王範例</td><td>00:31.50</td><td>-</td><td>1</td><td>正常</td><td>1</td><td>4</td><td></td>
+            </tr>
+            <tr>
+              <td colspan="14">
+                <table><tbody><tr><td><span>1</span></td><td><a href="javascript:__doPostBack('ctl00$ContentPlaceHolder1$GridView1','Page$2')">2</a></td></tr></tbody></table>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </body>
+    </html>
+    """
+    soup = BeautifulSoup(html, "lxml")
+    df = ctsa_soup_parse_team_inquiry_table(soup)
+
+    assert len(df) == 1
+    assert df.iloc[0]["姓名"] == "王範例"
+    # Original soup must keep pager link so pagination loop can advance
+    assert any("Page$2" in (a.get("href") or "") for a in soup.find_all("a", href=True))
+
+
+def test_ctsa_team_results_to_standard_schema():
+    from octopus_cli.crawler.ctsa_api import ctsa_team_results_to_standard_schema
+    from octopus_cli.tool.schema import STANDARD_RESULT_COLUMNS
+
+    soup = BeautifulSoup(MOCK_TABLE_HTML, "lxml")
+    raw_df = ctsa_soup_parse_team_inquiry_table(soup)
+    std_df = ctsa_team_results_to_standard_schema(raw_df, meet_name="115範例賽")
+
+    assert list(std_df.columns) == STANDARD_RESULT_COLUMNS
+    assert len(std_df) == 1
+    assert std_df.iloc[0]["比賽成績"] == "00:06:27.72"
+    assert std_df.iloc[0]["賽制"] == "決賽"
+    assert std_df.iloc[0]["賽事"] == "115範例賽"
