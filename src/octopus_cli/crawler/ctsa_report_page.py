@@ -38,7 +38,6 @@ class EventMetadata:
     """
     event_index: str
     age_level: str
-    age_level: str
     event_name: str
     match_type: Optional[str] = None
     date: Optional[str] = None

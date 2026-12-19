@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -27,9 +28,13 @@ from .ctsa import (
 __all__ = [
     "CTSA_CANONICAL_GAME_DATA_URL",
     "ctsa_game_data_url",
+    "ctsa_practice_url",
+    "ctsa_best_record_url",
+    "ctsa_team_inquiry_url",
     "CTSAAPIHandler",
     "Meet",
     "ctsa_results_to_standard_schema",
+    "ctsa_team_results_to_standard_schema",
     "CTSA_STANDARD_RESULT_COLUMNS",
     "download_meet_to_origin",
     "combine_from_origin",
@@ -42,19 +47,13 @@ CTSA_PRACTICE_URL = "https://ctsa.utk.com.tw/CTSA/practice.aspx"
 CTSA_BEST_RECORD_URL = "https://ctsa.utk.com.tw/CTSA/public/race/best_record.aspx"
 
 
-def ctsa_game_data_url(*, year: Optional[str | int] = None) -> str:
-    """Return the CTSA game_data.aspx URL.
-
-    - Default (year is None/empty): https://ctsa.utk.com.tw/CTSA/public/race/game_data.aspx
-    - Year-specific (e.g. 114):     https://ctsa.utk.com.tw/CTSA_114/public/race/game_data.aspx
-    """
-
+def _ctsa_base_prefix(year: Optional[str | int] = None) -> str:
     if year is None:
-        return CTSA_CANONICAL_GAME_DATA_URL
+        return "https://ctsa.utk.com.tw/CTSA"
 
     year_str = str(year).strip()
     if not year_str:
-        return CTSA_CANONICAL_GAME_DATA_URL
+        return "https://ctsa.utk.com.tw/CTSA"
 
     # Allow passing "CTSA_114".
     if year_str.upper().startswith("CTSA_"):
@@ -63,7 +62,36 @@ def ctsa_game_data_url(*, year: Optional[str | int] = None) -> str:
     if not re.fullmatch(r"\d{1,3}", year_str):
         raise ValueError(f"Invalid CTSA year: {year!r}")
 
-    return f"https://ctsa.utk.com.tw/CTSA_{year_str}/public/race/game_data.aspx"
+    return f"https://ctsa.utk.com.tw/CTSA_{year_str}"
+
+
+def _extract_year_from_ctsa_url(url: str) -> Optional[str]:
+    m = re.search(r"/CTSA_(\d{1,3})/", str(url))
+    return m.group(1) if m else None
+
+
+def ctsa_game_data_url(*, year: Optional[str | int] = None) -> str:
+    """Return the CTSA game_data.aspx URL.
+
+    - Default (year is None/empty): https://ctsa.utk.com.tw/CTSA/public/race/game_data.aspx
+    - Year-specific (e.g. 114):     https://ctsa.utk.com.tw/CTSA_114/public/race/game_data.aspx
+    """
+    return f"{_ctsa_base_prefix(year)}/public/race/game_data.aspx"
+
+
+def ctsa_practice_url(*, year: Optional[str | int] = None) -> str:
+    """Return the CTSA practice.aspx URL (with optional ROC year prefix)."""
+    return f"{_ctsa_base_prefix(year)}/practice.aspx"
+
+
+def ctsa_best_record_url(*, year: Optional[str | int] = None) -> str:
+    """Return the CTSA best_record.aspx URL (with optional ROC year prefix)."""
+    return f"{_ctsa_base_prefix(year)}/public/race/best_record.aspx"
+
+
+def ctsa_team_inquiry_url(*, activity_id: str, year: Optional[str | int] = None) -> str:
+    """Return the CTSA default.aspx team inquiry URL (with optional ROC year prefix)."""
+    return f"{_ctsa_base_prefix(year)}/public/race/default.aspx?Activity_ID={activity_id}"
 
 
 def _ctsa_default_headers(*, referer: Optional[str] = None) -> Dict[str, str]:
@@ -112,16 +140,30 @@ class CTSAAPIHandler(SessionAPIHandler):
     def __init__(
         self,
         *,
-        game_data_url: str = ctsa_game_data_url(year=None),
-        practice_url: str = CTSA_PRACTICE_URL,
+        game_data_url: Optional[str] = None,
+        practice_url: Optional[str] = None,
+        best_record_url: Optional[str] = None,
+        year: Optional[str | int] = None,
         cache_dir: Optional[str] = None,
         fixture_dir: Optional[str] = None,
+        request_delay: float = 0.25,
     ):
-        super().__init__(base_url="https://ctsa.utk.com.tw", init_url=game_data_url, cache_dir=cache_dir)
-        self.game_data_url = game_data_url
-        self.practice_url = practice_url
+        inferred_year = year if year is not None else (_extract_year_from_ctsa_url(game_data_url) if game_data_url else None)
+        resolved_game_data_url = game_data_url or ctsa_game_data_url(year=inferred_year)
+        resolved_practice_url = practice_url or ctsa_practice_url(year=inferred_year)
+        resolved_best_record_url = best_record_url or ctsa_best_record_url(year=inferred_year)
+
+        # Keep cache_dir=None on SessionAPIHandler so CTSAAPIHandler does not
+        # write duplicate URL-named cache files alongside fixture-named caches.
+        super().__init__(base_url="https://ctsa.utk.com.tw", init_url=resolved_game_data_url, cache_dir=None)
+        self.year = inferred_year
+        self.game_data_url = resolved_game_data_url
+        self.practice_url = resolved_practice_url
+        self.best_record_url = resolved_best_record_url
         self.fixture_dir = Path(fixture_dir) if fixture_dir else None
         self._cache_path = Path(cache_dir) if cache_dir else None
+        self.request_delay = max(0.0, float(request_delay))
+        self._has_made_live_request = False
 
         # Set browser-like defaults to reduce 403/anti-bot blocks.
         self.session.headers.update(_ctsa_default_headers(referer=None))
@@ -163,6 +205,10 @@ class CTSAAPIHandler(SessionAPIHandler):
         cache_html = self._read_cache_html(fixture_name)
         if cache_html is not None:
             return cache_html
+
+        if self._has_made_live_request and self.request_delay > 0:
+            time.sleep(self.request_delay)
+        self._has_made_live_request = True
 
         if method.upper() == "POST":
             if form_data is None:
@@ -320,13 +366,13 @@ class CTSAAPIHandler(SessionAPIHandler):
 
     def get_best_record_html(self, method: str = "GET", form_data: Optional[Dict[str, str]] = None) -> str:
         return self._fetch_html_fixture_or_network(
-            url=CTSA_BEST_RECORD_URL,
+            url=self.best_record_url,
             # We don't cache post requests with a distinct name here since params change,
             # but for simplicity we rely on the session if not mocked.
             fixture_name="best_record_initial.html" if method == "GET" else "best_record_post.html",
             method=method,
             form_data=form_data,
-            headers=_ctsa_default_headers(referer=CTSA_BEST_RECORD_URL),
+            headers=_ctsa_default_headers(referer=self.best_record_url),
         )
 
     def get_best_record_activities(self) -> Dict[str, str]:
@@ -351,11 +397,11 @@ class CTSAAPIHandler(SessionAPIHandler):
                 
         # Do not use cached fixture name here since we are doing dynamic POSTs
         post_html = self._fetch_html_fixture_or_network(
-            url=CTSA_BEST_RECORD_URL,
+            url=self.best_record_url,
             fixture_name="best_record_levels.html",
             method="POST",
             form_data=form_data,
-            headers=_ctsa_default_headers(referer=CTSA_BEST_RECORD_URL),
+            headers=_ctsa_default_headers(referer=self.best_record_url),
         )
         soup2 = BeautifulSoup(post_html, "lxml")
         
@@ -402,11 +448,11 @@ class CTSAAPIHandler(SessionAPIHandler):
         
         try:
             post_html = self._fetch_html_fixture_or_network(
-                url=CTSA_BEST_RECORD_URL,
+                url=self.best_record_url,
                 fixture_name="best_record_search.html",
                 method="POST",
                 form_data=form_data,
-                headers=_ctsa_default_headers(referer=CTSA_BEST_RECORD_URL),
+                headers=_ctsa_default_headers(referer=self.best_record_url),
             )
             soup2 = BeautifulSoup(post_html, "lxml")
             return ctsa_soup_parse_best_record_table(soup2, activity_name, level_name)
@@ -415,7 +461,7 @@ class CTSAAPIHandler(SessionAPIHandler):
                 self._cache_path = old_cache
 
     def get_team_inquiry_viewstate(self, activity_id: str) -> dict:
-        url = f"https://ctsa.utk.com.tw/CTSA/public/race/default.aspx?Activity_ID={activity_id}"
+        url = ctsa_team_inquiry_url(activity_id=activity_id, year=self.year)
         html = self._fetch_html_fixture_or_network(
             url=url,
             fixture_name=f"team_inquiry_{activity_id}_initial.html",
@@ -514,6 +560,11 @@ def _extract_report_score_id(url: str) -> Optional[str]:
 
 def ctsa_results_to_standard_schema(df_raw: pd.DataFrame, *, meet_name: str) -> pd.DataFrame:
     """Second-level normalization: returns the unified 9-column CSV schema."""
+    return standardize_result_df(df_raw, meet_name=str(meet_name), normalize_time=True)
+
+
+def ctsa_team_results_to_standard_schema(df_raw: pd.DataFrame, *, meet_name: str) -> pd.DataFrame:
+    """Normalize CTSA team/athlete inquiry results into the unified 9-column CSV schema."""
     return standardize_result_df(df_raw, meet_name=str(meet_name), normalize_time=True)
 
 
@@ -619,34 +670,36 @@ def download_meet_to_origin(
 def combine_from_origin(input_dir: Path) -> pd.DataFrame:
     """Combine results from origin directory into a single standardized DataFrame."""
     import json, os
-    
-    all_results = []
-    
+
+    collected: list[tuple[int, str, pd.DataFrame]] = []
+
     for root, dirs, files in os.walk(input_dir):
+        dirs.sort()
         if "metadata.json" in files and "results.csv" in files:
             try:
                 root_path = Path(root)
                 metadata_path = root_path / "metadata.json"
                 results_path = root_path / "results.csv"
-                
+
                 metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
                 meet_name = metadata.get("meet_name", "CTSA Meet")
-                
-                results_df = pd.read_csv(results_path, encoding="utf-8")
-                
+                raw_idx = str(metadata.get("event_index", "")).strip()
+                event_order = int(raw_idx) if raw_idx.isdigit() else 10**9
+
+                results_df = pd.read_csv(results_path, encoding="utf-8-sig")
+
                 if results_df.empty:
                     continue
-                    
-                # Standardization
-                # Note: ctsa_results_to_standard_schema expects raw columns like "名次", "比賽成績" which are present in results.csv
+
                 std_df = ctsa_results_to_standard_schema(results_df, meet_name=meet_name)
-                all_results.append(std_df)
-                
+                collected.append((event_order, str(root_path), std_df))
+
             except Exception as e:
                 print(f"Error processing {root}: {e}")
                 continue
-                
-    if not all_results:
+
+    if not collected:
         return pd.DataFrame()
-        
-    return pd.concat(all_results, ignore_index=True)
+
+    collected.sort(key=lambda item: (item[0], item[1]))
+    return pd.concat([item[2] for item in collected], ignore_index=True)
