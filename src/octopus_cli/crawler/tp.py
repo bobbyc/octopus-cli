@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import json
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
@@ -18,6 +19,7 @@ __all__ = [
     "Level",
     "Event",
     "Query",
+    "HISTORY_GENDERS",
     "TPDSportAPIHander",
     "TPESportAPIHander",
     "tp_parse_rank_string",
@@ -30,6 +32,7 @@ __all__ = [
 
 
 STANDARD_RESULT_COLUMNS = list(STANDARD_RESULT_COLUMNS)
+HISTORY_GENDERS: tuple[str, ...] = ("M", "F", "X")
 
 
 HEAT_COLUMNS: List[str] = ["日期", "開賽時間", "歲級", "項目", "組別", "水道", "姓名", "單位名稱", "賽事"]
@@ -90,11 +93,15 @@ class TPBaseAPIHandler(SessionAPIHandler):
         area_id: Optional[str] = None,
         cache_dir: Optional[str] = None,
         fixture_dir: Optional[str] = None,
+        request_delay: float = 0.15,
     ):
         super().__init__(base_url=base_url.rstrip("/"), init_url=None, cache_dir=cache_dir)
         self.year = year
         self.area_id = area_id
         self.fixture_dir = Path(fixture_dir) if fixture_dir else None
+        self.request_delay = max(0.0, float(request_delay))
+        self._has_made_live_request = False
+        self._events_cache: Optional[List[Event]] = None
 
     def get_gender_string(self, gender):
         return TPBaseAPIHandler.gender_map[gender]
@@ -114,6 +121,15 @@ class TPBaseAPIHandler(SessionAPIHandler):
         fixture_data = self._read_fixture_json(fixture_name)
         if fixture_data is not None:
             return fixture_data
+
+        # Avoid sleep when reading directly from file cache
+        cache_path = self._get_cache_path(url, extension=".json")
+        if cache_path and Path(cache_path).exists():
+            return self.fetch_json(url)
+
+        if self._has_made_live_request and self.request_delay > 0:
+            time.sleep(self.request_delay)
+        self._has_made_live_request = True
         return self.fetch_json(url)
 
     def get_competition(self, year: Optional[int] = None, area_id: Optional[str] = None) -> Competition:
@@ -140,13 +156,21 @@ class TPBaseAPIHandler(SessionAPIHandler):
 
 class TPDSportAPIHander(TPBaseAPIHandler):
 
-    def __init__(self, year: int, area: str, cache_dir: Optional[str] = None, fixture_dir: Optional[str] = None):
+    def __init__(
+        self,
+        year: int,
+        area: str,
+        cache_dir: Optional[str] = None,
+        fixture_dir: Optional[str] = None,
+        request_delay: float = 0.15,
+    ):
         super().__init__(
             base_url="https://dsport.tp.edu.tw/api",
             year=year,
             area_id=area,
             cache_dir=cache_dir,
             fixture_dir=fixture_dir,
+            request_delay=request_delay,
         )
 
         # preserve legacy attribute name used by some scripts
@@ -288,8 +312,14 @@ class TPDSportAPIHander(TPBaseAPIHandler):
         return Competition(id=comp_id, name=comp_name, year=y, area_id=a)
 
     def get_events(self) -> List[Event]:
+        if self._events_cache is not None:
+            return list(self._events_cache)
+
         event_list = self.api_event_list()
         item_list = self.api_item_list()
+
+        if not isinstance(event_list, list) or not isinstance(item_list, list):
+            return []
 
         df_event = pd.DataFrame(event_list)
         df_item = pd.DataFrame(item_list)
@@ -297,10 +327,13 @@ class TPDSportAPIHander(TPBaseAPIHandler):
         if df_event.empty or df_item.empty:
             return []
 
+        if not {"TmId", "Item"}.issubset(df_event.columns) or not {"Item", "ItemId"}.issubset(df_item.columns):
+            return []
+
         df_event = df_event[["TmId", "Item"]].copy()
         df_item = df_item[["Item", "ItemId"]].copy()
 
-        item_map: Dict[str, str] = {row["Item"]: str(row["ItemId"]) for _, row in df_item.iterrows()}
+        item_map: Dict[str, str] = {str(row["Item"]): str(row["ItemId"]) for _, row in df_item.iterrows()}
 
         out: List[Event] = []
         for _, row in df_event.iterrows():
@@ -310,7 +343,9 @@ class TPDSportAPIHander(TPBaseAPIHandler):
             if not item_id:
                 continue
             out.append(Event(id=str(item_id), name=name, tm_id=tm_id))
-        return out
+
+        self._events_cache = out
+        return list(out)
 
     def get_results(self, level_id: str, event_id: str) -> pd.DataFrame:
         comp = self.get_competition()
@@ -336,13 +371,20 @@ class TPDSportAPIHander(TPBaseAPIHandler):
 
 class TPESportAPIHander(TPBaseAPIHandler):
 
-    def __init__(self, year: int, cache_dir: Optional[str] = None, fixture_dir: Optional[str] = None):
+    def __init__(
+        self,
+        year: int,
+        cache_dir: Optional[str] = None,
+        fixture_dir: Optional[str] = None,
+        request_delay: float = 0.15,
+    ):
         super().__init__(
             base_url="https://esport.tp.edu.tw/api",
             year=year,
             area_id=None,
             cache_dir=cache_dir,
             fixture_dir=fixture_dir,
+            request_delay=request_delay,
         )
 
     def api_final_history(self, gender, data_file=None):
@@ -400,8 +442,14 @@ class TPESportAPIHander(TPBaseAPIHandler):
         return Competition(id=comp_id, name=comp_name, year=y, area_id=None)
 
     def get_events(self) -> List[Event]:
+        if self._events_cache is not None:
+            return list(self._events_cache)
+
         event_list = self.api_event_list()
         item_list = self.api_item_list()
+
+        if not isinstance(event_list, list) or not isinstance(item_list, list):
+            return []
 
         df_event = pd.DataFrame(event_list)
         df_item = pd.DataFrame(item_list)
@@ -409,10 +457,13 @@ class TPESportAPIHander(TPBaseAPIHandler):
         if df_event.empty or df_item.empty:
             return []
 
+        if not {"TmId", "Item"}.issubset(df_event.columns) or not {"Item", "ItemId"}.issubset(df_item.columns):
+            return []
+
         df_event = df_event[["TmId", "Item"]].copy()
         df_item = df_item[["Item", "ItemId"]].copy()
 
-        item_map: Dict[str, str] = {row["Item"]: str(row["ItemId"]) for _, row in df_item.iterrows()}
+        item_map: Dict[str, str] = {str(row["Item"]): str(row["ItemId"]) for _, row in df_item.iterrows()}
 
         out: List[Event] = []
         for _, row in df_event.iterrows():
@@ -422,7 +473,9 @@ class TPESportAPIHander(TPBaseAPIHandler):
             if not item_id:
                 continue
             out.append(Event(id=str(item_id), name=name, tm_id=tm_id))
-        return out
+
+        self._events_cache = out
+        return list(out)
 
     def get_results(self, level_id: str, event_id: str) -> pd.DataFrame:
         comp = self.get_competition()
@@ -485,36 +538,34 @@ def tp_parse_rank_string(rank):
 
 
 def tp_convert_json_to_dataframe(json_data):
-    """
-    Convert the JSON data to a pandas DataFrame.
-    """
+    """Convert DSport/ESport history JSON data to a pandas DataFrame."""
 
-    if not json_data:
-        return pd.DataFrame(columns=["名次", "項目", "姓名", "單位名稱", "比賽成績", "備註"])
-
-    df = pd.DataFrame(json_data)
-    if df.empty:
-        return pd.DataFrame(columns=["名次", "項目", "姓名", "單位名稱", "比賽成績", "備註"])
-
-    df.columns = ["Item", "Ranks"]
-    dfs = df.join(df["Ranks"].apply(lambda x: pd.Series(x)))
-    dfs = dfs.drop(columns=["Ranks"])
-    dfs.columns = ["Event", "1", "2", "3", "4", "5", "6", "7", "8"]
+    cols = ["名次", "項目", "姓名", "單位名稱", "比賽成績", "備註"]
+    if not json_data or not isinstance(json_data, list):
+        return pd.DataFrame(columns=cols)
 
     rows: list[dict[str, str]] = []
-    for _, row in dfs.iterrows():
-        for i in ["1", "2", "3", "4", "5", "6", "7", "8"]:
-            name, school, record = tp_parse_rank_string(row[i])
+    for entry in json_data:
+        if not isinstance(entry, dict):
+            continue
+        event_name = str(entry.get("Item") or "").strip()
+        ranks = entry.get("lisRank") or []
+        if not isinstance(ranks, list):
+            continue
+        for idx, rank_str in enumerate(ranks[:8], start=1):
+            name, school, record = tp_parse_rank_string(rank_str)
+            if name is None and school is None:
+                continue
             rows.append({
-                "名次": i,
-                "項目": row["Event"],
-                "姓名": name,
-                "單位名稱": school,
-                "比賽成績": record,
+                "名次": str(idx),
+                "項目": event_name,
+                "姓名": name or "",
+                "單位名稱": school or "",
+                "比賽成績": record or "",
                 "備註": "",
             })
 
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=cols)
 
 
 def tp_convert_to_standard_schema(
@@ -566,13 +617,21 @@ def tp_convert_scoreview_to_dataframe(json_data):
         - Standardizes the time record in the "比賽成績" column using the df_standardize_time_record function.
     """
 
+    if not isinstance(json_data, list) or not json_data:
+        return pd.DataFrame(columns=["單位名稱", "姓名", "比賽成績", "分組名次", "名次", "備註"])
     df = pd.DataFrame(json_data)
     if df.empty:
         return pd.DataFrame(columns=["單位名稱", "姓名", "比賽成績", "分組名次", "名次", "備註"])
-    # cell value in "Name" column is in the format "name<br/> name<br/> name<br/> (school)<br/>"
+    # cell value in "Name" column may contain "<br/>" for relay teammates
     if "Name" in df.columns:
-        df["Name"] = df["Name"].astype(str).str.replace("<br/>", "", regex=False)
-        df["Name"] = df["Name"].str.strip()
+        df["Name"] = (
+            df["Name"]
+            .fillna("")
+            .astype(str)
+            .str.replace(r"<br\s*/?>", " ", regex=True)
+            .str.replace(r"\s+", " ", regex=True)
+            .str.strip()
+        )
 
     # reordering the columns
     expected = ["Abbname", "Name", "Score", "dRank", "Rank", "Remark"]

@@ -34,7 +34,7 @@ uv run python -m compileall -q src test scripts
 | KCSAT family | `test/test_kcsat_parser.py`, `test/test_kcsat_origin.py`, `test/test_kcsat_kaohsiung_parser.py`, `test/test_kcsat_swim6_parser.py`, `test/test_kcsat_swim7_parser.py` | `test/fixtures/kcsat*/` |
 | KMAF | `test/test_kmaf_parser.py` | `test/fixtures/kmaf/` |
 | TSA | `test/crawler/test_tsa_offline.py` | `test/fixtures/tsa/` |
-| TP (DSport, ESport, Sport) | `test/test_tp_dsport_parser.py`, `test/test_tp_dsport_teamview_parser.py`, `test/test_tp_esport_parser.py`, `test/test_tp_sport_api.py`, `test/test_tp_sport_comprehensive.py`, `test/test_tp_sport_report_page.py` | `test/fixtures/tp_dsport/`, `test/fixtures/tp_esport/`, `test/fixtures/tp_sport/`, `test/samples/` |
+| TP (DSport, ESport, Sport) | `test/test_tp_dsport_parser.py`, `test/test_tp_dsport_teamview_parser.py`, `test/test_tp_esport_parser.py`, `test/test_tp_cli_offline.py`, `test/test_tp_sport_api.py`, `test/test_tp_sport_comprehensive.py`, `test/test_tp_sport_report_page.py` | `test/fixtures/tp_dsport/`, `test/fixtures/tp_esport/`, `test/fixtures/tp_sport/`, `test/samples/` |
 | TYCS | `test/test_tycs_parser.py` | `test/fixtures/tycs/` |
 | TPESA & Lion Cup PDF | `test/test_tpesa_heatsheet.py`, `test/test_lion_parser.py` | Synthetic mocked rows |
 | XPORTS | `test/test_xports_parser.py` | Inline synthetic CSV |

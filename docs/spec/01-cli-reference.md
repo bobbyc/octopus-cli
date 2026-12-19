@@ -80,9 +80,10 @@ Source: TP DSport (`dsport.tp.edu.tw`). Code: `cli/tpds.py`.
 
 | Subcommand | Key options | Description |
 | :--- | :--- | :--- |
-| `oc tpds get` | `--area` (required), `--year` (default `113`), `--output-dir` (default `.`), `--cache-dir`, `--debug/--no-debug` | Fetch current ScoreView results for area `1`-`4` or `all`. |
-| `oc tpds history` | `--year` (required), `--area` (required), `--output-dir` (default `.`), `--cache-dir` | Fetch Top-8 historical archive results. |
-| `oc tpds heats` | `--area` (required), `--year` (default `115`), `--school`, `--output-dir` (default `.`), `--cache-dir` | Fetch heat and lane assignments (`dvview` API). |
+| `oc tpds ls` | `--area` (required), `--year` (default current ROC year), `--cache-dir`, `--fixture-dir` | List events for area `1`-`4` or `all`. |
+| `oc tpds get` | `--area` (required), `--year` (default current ROC year), `--output-dir` (default `.`), `--cache-dir`, `--fixture-dir`, `--debug/--no-debug` | Fetch current ScoreView results for area `1`-`4` or `all`. |
+| `oc tpds history` | `--year` (required), `--area` (required), `--output-dir` (default `.`), `--cache-dir`, `--fixture-dir` | Fetch Top-8 historical archive results. |
+| `oc tpds heats` | `--area` (required), `--year` (default current ROC year), `--school`, `--output-dir` (default `.`), `--cache-dir`, `--fixture-dir` | Fetch heat and lane assignments (`dvview` API). |
 
 ### 3.7 `tpes`
 
@@ -90,8 +91,9 @@ Source: TP ESport (`esport.tp.edu.tw`). Code: `cli/tpes.py`.
 
 | Subcommand | Key options | Description |
 | :--- | :--- | :--- |
-| `oc tpes get` | `--year` (default `113`), `--output-dir` (default `.`), `--cache-dir`, `--debug/--no-debug` | Fetch current ScoreView results. |
-| `oc tpes history` | `--year` (required), `--output-dir` (default `.`), `--cache-dir` | Fetch Top-8 historical archive results. |
+| `oc tpes ls` | `--year` (default current ROC year), `--cache-dir`, `--fixture-dir` | List events for the competition year. |
+| `oc tpes get` | `--year` (default current ROC year), `--output-dir` (default `.`), `--cache-dir`, `--fixture-dir`, `--debug/--no-debug` | Fetch current ScoreView results. |
+| `oc tpes history` | `--year` (required), `--output-dir` (default `.`), `--cache-dir`, `--fixture-dir` | Fetch Top-8 historical archive results. |
 
 ### 3.8 `tpesa`
 
