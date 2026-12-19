@@ -58,7 +58,7 @@ class TestTPDSportParsers:
             competition_name="114北市小東區",
         )
 
-        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(out.columns) == expected_cols
         assert len(out) >= 3
 
@@ -78,7 +78,7 @@ class TestTPDSportParsers:
             competition_name="114北市小東區",
         )
 
-        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(out.columns) == expected_cols
         # History JSON includes 項目 already; ensure it is not clobbered.
         assert out["項目"].astype(str).str.strip().ne("").any()
@@ -95,7 +95,7 @@ class TestTPDSportHandlerOffline:
         h = TPDSportAPIHander(114, "1", fixture_dir=str(FIXTURES_DIR))
         out = h.get_results("M", "item9")
 
-        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(out.columns) == expected_cols
         assert len(out) >= 3
 

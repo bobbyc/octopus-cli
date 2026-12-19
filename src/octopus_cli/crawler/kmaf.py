@@ -20,6 +20,7 @@ import pandas as pd
 
 from .time import df_standardize_time_record
 from .session_api import SessionAPIHandler
+from octopus_cli.tool.schema import standardize_result_df
 
 
 # KMAF specific configuration
@@ -261,72 +262,19 @@ def kmaf_convert_to_standard_schema(
     event_name: str,
     competition_name: str
 ) -> pd.DataFrame:
-    """
-    Convert KMAF result DataFrame to standard CSV schema.
-    
-    Raw columns: [名次, 項目, 單位, 選手, 比賽成績, 備註, ＊]
-    Target columns: [名次, 歲級, 項目, 姓名, 單位名稱, 比賽成績, 備註, 賽事]
-    """
-    # 1. Map columns
-    column_mapping = {
-        "名次": "名次",
-        "選手": "姓名",
-        "單位": "單位名稱",
-        "比賽成績": "比賽成績",
-        "備註": "備註"
-    }
-    
-    df = df.rename(columns=column_mapping)
-    
-    # 2. Add contexts
-    if "歲級" not in df.columns:
-        df["歲級"] = level_name
-        
-    if "賽事" not in df.columns:
-        df["賽事"] = competition_name
-
-    # 3. Handle '項目' (Event)
-    # The raw '項目' column often contains redundant info. 
-    # Validating if we should use the passed `event_name` or the raw column.
-    # Usually standard schema prefers the canonical event name passed from the crawler loop.
-    # But let's check if '項目' exists in df (renamed or original).
-    # KMAF raw has '項目'.
-    
-    # Overwrite '項目' with the cleaner event_name from selection context,
-    # or keep raw if that's preferred. The spec says "Derived from Current Event Context or parsed from 項目 column".
-    # Existing kcsat parser prefers the passed `event_name` (cleaned).
-    # Let's clean the passed `event_name` similarly to kcsat (remove suffixes if any, though KMAF seems simpler).
-    df["項目"] = event_name
-    
-    # 4. Ensure all standard columns exist
-    if "備註" not in df.columns:
-        df["備註"] = ""
-        
-    # 5. Select and Order columns
-    standard_columns = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
-    
-    # Filter to only available columns (fail-safe) then reindex
-    available_cols = [c for c in standard_columns if c in df.columns]
-    df = df[available_cols]
-    
-    # Reindex to force order and add missing columns as empty
-    df = df.reindex(columns=standard_columns, fill_value="")
-    
-    # 6. Standardize time
-    if "比賽成績" in df.columns:
-        df = df_standardize_time_record(df, column_name="比賽成績")
-        
-    # 7. Sort by Rank (名次) explicitly
-    # Convert to numeric for sorting, pushing non-numerics to end
-    if "名次" in df.columns:
-        # Create temporary numeric rank column
-        df["_rank_num"] = pd.to_numeric(df["名次"], errors="coerce")
-        # Sort by numeric rank, putting NaNs (failed conversions) at the end
-        df = df.sort_values(by="_rank_num", na_position="last")
-        # Drop temporary column
-        df = df.drop(columns=["_rank_num"])
-        
-    return df
+    """Convert KMAF result DataFrame to unified 9-column standard CSV schema."""
+    out = standardize_result_df(
+        df,
+        meet_name=competition_name,
+        age_level=level_name,
+        event_name=event_name,
+        match_type="決賽",
+        normalize_time=True,
+    )
+    if "名次" in out.columns and not out.empty:
+        out["_rank_num"] = pd.to_numeric(out["名次"], errors="coerce")
+        out = out.sort_values(by="_rank_num", na_position="last").drop(columns=["_rank_num"])
+    return out
 
 
 def fetch_all_results(

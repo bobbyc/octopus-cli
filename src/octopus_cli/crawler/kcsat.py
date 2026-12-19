@@ -32,6 +32,7 @@ from pathlib import Path
 from datetime import datetime
 from .time import convert_time_format, df_standardize_time_record
 from .session_api import SessionAPIHandler
+from octopus_cli.tool.schema import standardize_result_df
 
 
 # Known KCSAT-family endpoints
@@ -612,17 +613,7 @@ def kcsat_convert_to_standard_schema(
         if current_event in ["800公尺", "1500公尺"]:
             df["項目"] = current_event + "自由式"
 
-    # Ensure standard column order
-    standard_columns = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
-
-    # Keep only standard columns that exist
-    df = df[[col for col in standard_columns if col in df.columns]]
-
-    # Standardize time format
-    if "比賽成績" in df.columns:
-        df = df_standardize_time_record(df, column_name="比賽成績")
-
-    return df
+    return standardize_result_df(df, normalize_time=True)
 
 
 def fetch_all_results(

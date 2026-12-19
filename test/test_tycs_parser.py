@@ -122,8 +122,9 @@ class TestSchemaConversion:
         
         std_df = tycs_convert_to_standard_schema(df, event, group, "TYCS Test")
         
-        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(std_df.columns) == expected_cols
+        assert std_df.iloc[0]["賽制"] == "決賽"
         
         row = std_df.iloc[0]
         assert row["姓名"] == "林虛名"

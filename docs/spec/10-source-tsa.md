@@ -39,7 +39,7 @@
 
 - **REQ-TSA-020**: `_standardize_results()` renames `單位` to `單位名稱`, sets `歲級 = event.level_name`, `項目 = event.name`, `賽事 = competition.name`, and adds `備註 = ""` if absent.
 - **REQ-TSA-021**: `_standardize_results()` clears `"99:99.99"` in `比賽成績` to `""` and normalizes times with `df_standardize_time_record()`.
-- **REQ-TSA-022**: Output columns follow `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`.
+- **REQ-TSA-022**: Output columns follow the nine standard columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`) via `standardize_result_df()`.
 
 ### 2.4 CLI
 
@@ -49,7 +49,7 @@
 ## 3. Known limits
 
 - **Known issue**: In `oc tsa get`, `--latest` defaults to `True` and does not override `--competition` or `--all` logic.
-- The output has no `賽制` column.
+- Source pages do not separate `賽制`, so `賽制` defaults to `""`.
 - There is no `--fixture-dir` option in `oc tsa`.
 
 ## 4. Related tests

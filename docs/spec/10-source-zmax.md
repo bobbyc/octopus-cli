@@ -24,7 +24,7 @@
 - **REQ-ZMAX-012**: The converter finds the first row containing `"名次"` and `"姓名"` as the header row, skips repeated header rows and rows with fewer than 5 columns.
 - **REQ-ZMAX-013**: When `備註` equals `成績`, the converter clears `備註` to `""`.
 - **REQ-ZMAX-014**: The converter renames `單位`→`單位名稱`, `組別`→`歲級`, `競賽項目`→`項目`, `成績`→`比賽成績`, replaces full-width spaces in `姓名`, and normalizes `比賽成績` via `df_standardize_time_record()`.
-- **REQ-ZMAX-015**: `extract()` returns columns in order: `名次`, `姓名`, `單位名稱`, `歲級`, `項目`, `比賽成績`, `備註`. `to_csv()` writes UTF-8 CSV without index.
+- **REQ-ZMAX-015**: `extract()` delegates to `standardize_result_df()` and returns all nine standard columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`). `to_csv()` writes UTF-8 CSV without index.
 
 ### 1.3 CLI
 
@@ -34,6 +34,6 @@
 
 ## 2. Known limits
 
-- Output column order (`名次, 姓名, 單位名稱, 歲級, 項目, 比賽成績, 備註`) differs from the 9-column standard order and omits `賽事` and `賽制`.
+- Source PDFs do not provide `賽事` or `賽制`, so both default to `""`.
 - Folder HTML scraping relies on Google Drive's inline JSON layout and is marked brittle in code.
 - There are no offline unit tests or fixtures for `zmax` in `test/` yet.

@@ -80,10 +80,15 @@ def test_tpsport_results_to_standard_schema_name_parsing():
     }
     df_raw = pd.DataFrame(data)
     
-    # Run conversion
-    df_standard = tpsport_results_to_standard_schema(df_raw, tournament_name="Test Tournament")
-    
-    # Check if 'id' column exists
+    # Default output matches unified 9-column schema without id
+    df_default = tpsport_results_to_standard_schema(df_raw, tournament_name="Test Tournament")
+    assert list(df_default.columns) == TP_SPORT_STANDARD_RESULT_COLUMNS
+    assert df_default.iloc[0]["姓名"] == "陳小明"
+
+    # Optional include_id=True retains parsed 4-digit athlete id
+    df_standard = tpsport_results_to_standard_schema(
+        df_raw, tournament_name="Test Tournament", include_id=True
+    )
     assert "id" in df_standard.columns
     
     # Check values

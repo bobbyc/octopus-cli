@@ -56,7 +56,7 @@ class TestTPESportParsers:
             competition_name="113北市小",
         )
 
-        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(out.columns) == expected_cols
         assert len(out) >= 3
 
@@ -74,7 +74,7 @@ class TestTPESportParsers:
             competition_name="113北市小",
         )
 
-        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(out.columns) == expected_cols
         assert out["項目"].astype(str).str.strip().ne("").any()
 
@@ -90,7 +90,7 @@ class TestTPESportHandlerOffline:
         h = TPESportAPIHander(113, fixture_dir=str(FIXTURES_DIR))
         out = h.get_results("M", "item9")
 
-        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(out.columns) == expected_cols
         assert len(out) >= 3
 

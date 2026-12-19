@@ -111,8 +111,9 @@ class TestSchemaConversion:
             competition_name="測試比賽"
         )
         
-        expected = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
+        expected = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事", "賽制"]
         assert list(result.columns) == expected
+        assert result.iloc[0]["賽制"] == "決賽"
         
         assert result.iloc[0]["姓名"] == "王大明"
         assert result.iloc[0]["歲級"] == "公開男子組"

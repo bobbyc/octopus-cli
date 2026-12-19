@@ -10,6 +10,7 @@ import pandas as pd
 
 from .session_api import SessionAPIHandler
 from .time import convert_time_format, df_standardize_time_record
+from octopus_cli.tool.schema import STANDARD_RESULT_COLUMNS, standardize_result_df
 
 
 __all__ = [
@@ -28,16 +29,7 @@ __all__ = [
 ]
 
 
-STANDARD_RESULT_COLUMNS: List[str] = [
-    "名次",
-    "歲級",
-    "項目",
-    "姓名",
-    "單位名稱",
-    "比賽成績",
-    "備註",
-    "賽事",
-]
+STANDARD_RESULT_COLUMNS = list(STANDARD_RESULT_COLUMNS)
 
 
 HEAT_COLUMNS: List[str] = ["日期", "開賽時間", "歲級", "項目", "組別", "水道", "姓名", "單位名稱", "賽事"]
@@ -532,36 +524,23 @@ def tp_convert_to_standard_schema(
     event_name: str,
     competition_name: str,
 ) -> pd.DataFrame:
-    """Normalize a TP result DataFrame into the repo's standard 8-column schema."""
-
+    """Normalize a TP result DataFrame into the unified 9-column standard schema."""
     out = df.copy()
-
-    # Ensure required base columns exist
-    for col in ["名次", "姓名", "單位名稱", "比賽成績"]:
+    for col in ["姓名", "單位名稱"]:
         if col not in out.columns:
             out[col] = ""
-
-    if "備註" not in out.columns:
-        out["備註"] = ""
-
-    out["歲級"] = level_name
-
-    # Keep an existing event column (history endpoints include it already).
-    if event_name:
-        out["項目"] = event_name
-    elif "項目" not in out.columns:
-        out["項目"] = ""
-    out["賽事"] = competition_name
-
-    # Standardize time format (idempotent if already standardized)
-    out = df_standardize_time_record(out, column_name="比賽成績")
-
-    # Filter blank rows
     out["姓名"] = out["姓名"].fillna("").astype(str)
     out["單位名稱"] = out["單位名稱"].fillna("").astype(str)
     out = out[~((out["姓名"].str.strip() == "") & (out["單位名稱"].str.strip() == ""))]
 
-    return out[STANDARD_RESULT_COLUMNS]
+    return standardize_result_df(
+        out,
+        meet_name=competition_name,
+        age_level=level_name,
+        event_name=event_name or None,
+        default_match_type="決賽",
+        normalize_time=True,
+    )
 
 def tp_convert_scoreview_to_dataframe(json_data):
     """

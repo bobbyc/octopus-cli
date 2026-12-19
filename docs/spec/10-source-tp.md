@@ -54,7 +54,7 @@ Code: `crawler/tp.py` (DSport, ESport), `crawler/tp_sport_api.py`, `crawler/tp_s
 - **REQ-TPDS-009**: The function normalizes `比賽成績` with `convert_time_string()` (see [02-data-model.md](02-data-model.md)).
 - **REQ-TPDS-010**: The method `get_results()` sets `歲級` from the `TmId` table and `項目` from the event name. It sets `賽事` to the competition name.
 - **REQ-TPDS-011**: The function `tp_convert_to_standard_schema()` drops rows where both `姓名` and `單位名稱` are empty.
-- **REQ-TPDS-012**: The DSport and ESport result schema has 8 columns: `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`. It has no `賽制` column.
+- **REQ-TPDS-012**: The DSport and ESport result schema uses the unified nine columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`), defaulting `賽制` to `"決賽"`.
 
 #### History (top 8)
 
@@ -92,7 +92,6 @@ All files use UTF-8 without BOM.
 - **Known issue**: The function `tp_convert_teamview_to_dataframe()` maps `RdNo`→`項次` and `TmNo`→`水道`. The heat table maps `TmNo`→`組別` and `RdNo`→`水道`. The two mappings do not agree.
 - **Known issue**: The defaults of `--year` are not the same: `oc tpds get` and `oc tpes get` use `113`; `oc tpds heats` uses `115`.
 - **Known issue**: The `--debug` option only controls the display of per-event errors. Without `--debug`, the command hides these errors.
-- **Known issue**: The docstrings in `crawler/tp.py` contain sample rank strings with real person names. Replace them before release.
 - The `oc tpds` and `oc tpes` commands have no `--fixture-dir` option. Only the Python API accepts `fixture_dir`.
 - The API is anonymous. The handler sends no special headers.
 
@@ -137,14 +136,14 @@ Fixtures: `test/fixtures/tp_dsport/`, `test/fixtures/tp_esport/`.
 - **REQ-TPS-021**: The parser reads `場次` (session number) from the first cell. It reads `項目：<age group><event> <type>` from the second cell. The type is `計時決賽`, `預賽` or `決賽`.
 - **REQ-TPS-022**: The parser splits age group and event at the first `組`.
 - **REQ-TPS-023**: The parser reads the date `時間：<yyy/mm/dd>`, the text `共 n組 n人取 n名`, and `大會紀錄`.
-- **REQ-TPS-024**: The parser renames `單 位`→`單位名稱`, `姓 名`→`姓名`, `成 績`→`比賽成績`, `名 次`→`名次`, `備 註`→`備註`. It adds `項次` (from `場次`), `歲級` and `項目`.
+- **REQ-TPS-024**: The parser renames `單 位`→`單位名稱`, `姓 名`→`姓名`, `成 績`→`比賽成績`, `名 次`→`名次`, `備 註`→`備註`. It adds `項次` (from `場次`), `歲級`, `項目` and `賽制`.
 - **REQ-TPS-025**: The parser keeps all rows. It fills empty cells with `""`.
 
 #### Standard schema
 
-- **REQ-TPS-030**: The function `tpsport_results_to_standard_schema()` returns the columns `名次`, `歲級`, `項目`, `id`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`.
-- **REQ-TPS-031**: If `姓名` starts with 4 digits, the function moves the digits to `id`. It removes full-width spaces (`　`) from the name.
-- **REQ-TPS-032**: The TP Sport standard schema does not normalize `比賽成績`. It has no `賽制` column.
+- **REQ-TPS-030**: The function `tpsport_results_to_standard_schema()` delegates to `standardize_result_df()` and returns the nine standard columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`). When `include_id=True`, it appends `id`.
+- **REQ-TPS-031**: If `姓名` starts with 4 digits, the function strips the digits (storing them in `id` when `include_id=True`) and removes full-width spaces (`　`).
+- **REQ-TPS-032**: The function normalizes `比賽成績` to `HH:MM:SS.ss` and preserves `賽制`.
 
 #### Sign-in sheet page (檢錄單)
 

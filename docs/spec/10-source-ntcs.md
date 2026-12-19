@@ -31,8 +31,8 @@
 
 - **REQ-NTCS-010**: `ntcs_convert_to_standard_schema()` strips whitespace from column names and maps `單位` to `單位名稱`.
 - **REQ-NTCS-011**: The function uses `決賽成績` as `比賽成績` when present; otherwise it uses `參賽成績`.
-- **REQ-NTCS-012**: The function removes `event.group`, `"游泳"`, and trailing `"決賽"` from `event.name` to set `項目`.
-- **REQ-NTCS-013**: The function sets `歲級 = event.group`, `賽事 = competition_name`, fills missing `備註` with `""`, selects `名次, 歲級, 項目, 姓名, 單位名稱, 比賽成績, 備註, 賽事`, and normalizes `比賽成績` with `df_standardize_time_record()`.
+- **REQ-NTCS-012**: The function extracts any trailing round type (`計時決賽`, `準決賽`, `預賽`, `決賽`) into `賽制`, then removes `event.group`, `"游泳"`, and the round suffix from `event.name` to set `項目`.
+- **REQ-NTCS-013**: The function delegates to `standardize_result_df()`, returning all nine standard columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`) with normalized `比賽成績`.
 
 ### 2.3 CLI
 
@@ -41,6 +41,5 @@
 
 ## 3. Known limits
 
-- The output has no `賽制` column.
 - There are no offline NTCS fixtures or tests in `test/` yet.
 - `validate()` in `oc ntcs ls` performs live HTTP requests without `--cache-dir` or `--fixture-dir`.

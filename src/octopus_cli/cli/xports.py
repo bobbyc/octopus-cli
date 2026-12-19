@@ -3,6 +3,7 @@ from rich.console import Console
 from rich.table import Table
 from octopus_cli.crawler.xports import XportsCrawler
 from octopus_cli.crawler.time import df_standardize_time_record
+from octopus_cli.tool.schema import standardize_result_df
 
 app = typer.Typer()
 console = Console()
@@ -63,12 +64,14 @@ def get(
             "swimmer_name": "姓名",
             "team_name": "單位名稱",
             "result_time": "比賽成績",
-            "note": "備註"
+            "note": "備註",
         }
-        
-        # Filter and Rename
-        out_df = df[list(col_map.keys())].rename(columns=col_map)
-        
+
+        out_df = standardize_result_df(
+            df.rename(columns=col_map),
+            normalize_time=False,
+        )
+
         out_df.to_csv(output, index=False, encoding="utf_8_sig")
         console.print(f"[bold green]Saved results to {output}[/bold green]")
         

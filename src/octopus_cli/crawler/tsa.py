@@ -16,6 +16,7 @@ import pandas as pd
 
 from .time import df_standardize_time_record
 from .session_api import SessionAPIHandler
+from octopus_cli.tool.schema import standardize_result_df
 
 
 # TSA Base URL
@@ -170,45 +171,18 @@ class TSAAPIHandler(SessionAPIHandler):
         return self._standardize_results(raw_df, competition, event)
 
     def _standardize_results(self, df: pd.DataFrame, competition: Competition, event: Event) -> pd.DataFrame:
-        """
-        Convert raw TSA results DataFrame to standardized schema.
-        TSA columns usually: [單位, 姓名, 組別/水道, 名次, 比賽成績, 備註]
-        """
-        # Map TSA columns to standardized names
-        column_mapping = {
-            "單位": "單位名稱",
-            "姓名": "姓名",
-            "名次": "名次",
-            "比賽成績": "比賽成績",
-            "備註": "備註",
-        }
-        
-        df = df.rename(columns=column_mapping)
-        
-        # Add metadata columns
-        df["歲級"] = event.level_name
-        df["項目"] = event.name
-        df["賽事"] = competition.name
-        
-        # Ensure '備註' exists
-        if "備註" not in df.columns:
-            df["備註"] = ""
-            
-        # Standardize column order
-        required_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
-        
-        # Filter only available columns (some might be missing from raw if table changes)
-        # But we must have the core ones to be useful
-        available_cols = [c for c in required_cols if c in df.columns]
-        df = df[available_cols]
-        
-        # Standardize time format
-        if "比賽成績" in df.columns:
-            # Fix invalid time format "99:99.99" which indicates no time/disqualified in some cases
-            df.loc[df["比賽成績"] == "99:99.99", "比賽成績"] = ""
-            df = df_standardize_time_record(df, column_name="比賽成績")
-            
-        return df
+        """Convert raw TSA results DataFrame to the unified 9-column standard schema."""
+        out = df.copy()
+        if "比賽成績" in out.columns:
+            out.loc[out["比賽成績"] == "99:99.99", "比賽成績"] = ""
+
+        return standardize_result_df(
+            out,
+            meet_name=competition.name,
+            age_level=event.level_name,
+            event_name=event.name,
+            normalize_time=True,
+        )
 
 
 def parse_competitions_from_html(html: str) -> List[Competition]:

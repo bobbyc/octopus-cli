@@ -28,7 +28,7 @@ uv run python -m compileall -q src test scripts
 
 | Area | Test files | Fixture folder |
 | :--- | :--- | :--- |
-| Guardrails & CLI smoke | `test/test_guardrails.py`, `test/test_path_safety.py` | `examples/` |
+| Guardrails & CLI smoke | `test/test_guardrails.py`, `test/test_path_safety.py`, `test/test_schema.py` | `examples/` |
 | Configuration package | `test/test_config_exceptions.py`, `test/test_config_loader.py`, `test/test_config_merge_config.py`, `test/test_config_records_config.py` | `test/fixtures/config/`, `examples/` |
 | CTSA | `test/test_ctsa_fixture_first_crawler.py`, `test/test_ctsa_report_page.py`, `test/test_ctsa_report_score_simple_test.py`, `test/test_ctsa_team_report_fixture_first.py`, `test/crawler/test_ctsa_team_inquiry_parsers.py` | `test/fixtures/ctsa/`, `test/fixtures/ctsa_team/`, `test/samples/` |
 | KCSAT family | `test/test_kcsat_parser.py`, `test/test_kcsat_origin.py`, `test/test_kcsat_kaohsiung_parser.py`, `test/test_kcsat_swim6_parser.py`, `test/test_kcsat_swim7_parser.py` | `test/fixtures/kcsat*/` |

@@ -43,7 +43,7 @@ The field `xpre` selects the round: `1` = preliminary, `2` = final. The field `x
 - **REQ-KMAF-020**: The function `kmaf_convert_to_standard_schema()` renames `選手`→`姓名` and `單位`→`單位名稱`.
 - **REQ-KMAF-021**: The function replaces the source `項目` with the event name from the event list.
 - **REQ-KMAF-022**: The function sets `歲級` to the level name and `賽事` to the competition name.
-- **REQ-KMAF-023**: The output columns are `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`. A missing column is filled with `""`.
+- **REQ-KMAF-023**: The function delegates to `standardize_result_df()`, sets `賽制="決賽"`, and returns the nine standard columns: `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`.
 - **REQ-KMAF-024**: The function normalizes `比賽成績` with `convert_time_string()`.
 - **REQ-KMAF-025**: The function sorts rows by numeric `名次`. Rows with a non-numeric rank go to the end.
 
@@ -60,13 +60,13 @@ The field `xpre` selects the round: `1` = preliminary, `2` = final. The field `x
 | Command | Output |
 | :--- | :--- |
 | `oc kmaf ls [--competition <id>]` | Terminal table |
-| `oc kmaf get [--competition <id> \| --all]` | `<output dir>/<competition name>.csv`, 8 columns |
+| `oc kmaf get [--competition <id> \| --all]` | `<output dir>/<competition name>.csv`, 9 columns |
 
 ## 4. Known limits
 
 - **Known issue**: In `oc kmaf ls --competition <id>`, the "not found" exit is inside a `try … except Exception: pass` block. `typer.Exit` is an `Exception`, so the command continues with an unknown ID.
 - **Known issue**: The option `--latest` has the default `True` and has no effect. The command gets the latest competition when no other option is given.
-- The output has no `賽制` column. Preliminary results are not collected.
+- Preliminary results (`xpre=1`) are not collected by the CLI.
 - There is no origin workflow and no fixture support in the CLI.
 - The site uses `http`, not `https`.
 

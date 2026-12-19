@@ -3,6 +3,7 @@ import pandas as pd
 from io import StringIO
 from typing import Tuple, Optional
 from octopus_cli.crawler.time import df_standardize_time_record
+from octopus_cli.tool.schema import standardize_result_df
 
 LION_HEADER_PATTERN = re.compile(
     r"第\s*(\d+)\s*項"
@@ -89,7 +90,6 @@ def lion_convert_tour_data(tour_csv: str) -> pd.DataFrame:
 
         df_merge = pd.concat([df_merge, df_event], ignore_index=True)
 
-    if "比賽成績" in df_merge.columns:
-        df_merge = df_standardize_time_record(df_merge, "比賽成績")
-
-    return df_merge
+    if df_merge.empty:
+        return standardize_result_df(df_merge)
+    return standardize_result_df(df_merge, normalize_time=True)

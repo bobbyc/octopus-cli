@@ -14,6 +14,7 @@ import requests
 import urllib.parse
 from .session_api import SessionAPIHandler
 from .time import df_standardize_time_record
+from octopus_cli.tool.schema import standardize_result_df
 
 TYCS_BASE_URL_TEMPLATE = "http://search.taoyuansport.org.tw/{year}/{id}"
 
@@ -282,58 +283,18 @@ def tycs_convert_to_standard_schema(
     group: TycsGroup,
     competition_name: str
 ) -> pd.DataFrame:
-    """
-    Convert TYCS result DataFrame to standard CSV schema.
-    """
-    # Standard schema: 名次, 歲級, 項目, 姓名, 單位名稱, 比賽成績, 備註, 賽事
-    
-    # Mapping
-    # TYCS: 類別, 賽序, 日期, 時間, 組別, 項目, 賽別, 分組, 道次, 單位, 號碼, 姓名, 成績, 名次, 註記, 報名或預賽
-    
-    # Clean columns
-    df.columns = [c.strip() for c in df.columns]
-    
-    mapping = {
-        "名次": "名次",
-        "姓名": "姓名",
-        "單位": "單位名稱",
-        "成績": "比賽成績",
-        "註記": "備註"
-    }
-    
-    df = df.rename(columns=mapping)
-    
-    # Derived
-    df["賽事"] = competition_name
-    
-    # Group (歲級). The table calls it "組別" sometimes? Or "類別"?
-    # The subagent said "類別" (Category), "組別" (Group).
-    # "組別" in table often matches "國小男甲組".
-    # We can use the group passed in.
-    df["歲級"] = group.name
-    
-    # Event (項目).
-    # The table has "項目" column. We can use it or the event name.
-    # Usually the table "項目" is "50公尺自由式".
-    # Let's keep the table's "項目" if available, else derive.
-    if "項目" not in df.columns:
-        df["項目"] = event.name
-    
-    # Clean "姓名" (Name) - remove all whitespace
-    if "姓名" in df.columns:
-        df["姓名"] = df["姓名"].astype(str).str.replace(r'\s+', '', regex=True)
-    
-    # Clean "名次" (Rank). It might be empty or 0.
-    
-    # Filter columns
-    standard_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
-    for col in standard_cols:
-        if col not in df.columns:
-            df[col] = ""
-            
-    df = df[standard_cols].copy()
-    
-    # Standardize Time
-    df = df_standardize_time_record(df, column_name="比賽成績")
-    
-    return df
+    """Convert TYCS result DataFrame to the unified 9-column standard CSV schema."""
+    out = df.copy()
+    out.columns = [c.strip() for c in out.columns]
+    if "項目" not in out.columns:
+        out["項目"] = event.name
+    if "姓名" in out.columns:
+        out["姓名"] = out["姓名"].astype(str).str.replace(r"\s+", "", regex=True)
+
+    return standardize_result_df(
+        out,
+        meet_name=competition_name,
+        age_level=group.name,
+        normalize_time=True,
+        clean_name_spaces=False,
+    )

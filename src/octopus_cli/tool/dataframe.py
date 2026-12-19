@@ -3,6 +3,11 @@ import re
 import pandas as pd
 
 from octopus_cli.crawler.time import df_standardize_time_record
+from octopus_cli.tool.schema import (
+    STANDARD_HEATSHEET_COLUMNS,
+    STANDARD_RESULT_COLUMNS,
+    standardize_result_df,
+)
 
 def df_merge_from_csv(tour_csv_list, columns, tour_name_pattern=None):
     """
@@ -26,7 +31,7 @@ def df_merge_from_csv(tour_csv_list, columns, tour_name_pattern=None):
     merged_dfs = []
     for csv_path in tour_csv_list:
         # extract turnament name from filename (remove .csv extension)
-        dfs = pd.read_csv(csv_path, encoding='utf-8')
+        dfs = pd.read_csv(csv_path, encoding='utf-8-sig')
         if tour_name_pattern:
             tour_name = re.sub(tour_name_pattern, '', os.path.basename(csv_path))
             dfs["賽事"] = tour_name

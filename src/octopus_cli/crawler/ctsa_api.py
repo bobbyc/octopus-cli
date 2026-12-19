@@ -12,6 +12,7 @@ import requests
 from .session_api import SessionAPIHandler
 from .ctsa_report_page import CTSAReportScorePage
 from octopus_cli.tool.path_safety import sanitize_filename
+from octopus_cli.tool.schema import STANDARD_RESULT_COLUMNS, standardize_result_df
 from .ctsa import (
     ctsa_soup_parse_game_data_form,
     ctsa_soup_parse_meet_events_table,
@@ -83,17 +84,7 @@ def _ctsa_default_headers(*, referer: Optional[str] = None) -> Dict[str, str]:
     return headers
 
 
-CTSA_STANDARD_RESULT_COLUMNS: List[str] = [
-    "名次",
-    "歲級",
-    "項目",
-    "姓名",
-    "單位名稱",
-    "比賽成績",
-    "備註",
-    "賽事",
-    "賽制",
-]
+CTSA_STANDARD_RESULT_COLUMNS: List[str] = list(STANDARD_RESULT_COLUMNS)
 
 
 @dataclass(frozen=True)
@@ -522,29 +513,8 @@ def _extract_report_score_id(url: str) -> Optional[str]:
 
 
 def ctsa_results_to_standard_schema(df_raw: pd.DataFrame, *, meet_name: str) -> pd.DataFrame:
-    """Second-level normalization: returns the required stable 8-column CSV schema.
-
-    This intentionally does NOT change how the raw CTSA parsers work.
-    It only renames/selects columns to match the repo-wide output contract.
-    """
-
-    df = df_raw.copy()
-
-    # Ensure required columns exist in raw dataframe
-    for col in ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註"]:
-        if col not in df.columns:
-            df[col] = ""
-
-    df["賽事"] = str(meet_name)
-
-    out = df[CTSA_STANDARD_RESULT_COLUMNS].copy()
-
-    # Make output deterministic w.r.t. empty values
-    out = out.fillna("")
-    for c in out.columns:
-        out[c] = out[c].astype(str)
-
-    return out
+    """Second-level normalization: returns the unified 9-column CSV schema."""
+    return standardize_result_df(df_raw, meet_name=str(meet_name), normalize_time=True)
 
 
 def _ctsa_safe_filename(name: str) -> str:

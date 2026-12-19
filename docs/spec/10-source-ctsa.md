@@ -90,8 +90,8 @@ The class `CTSAReportScorePage` parses one `Report_Score.aspx` page.
 
 ### 2.7 Standard schema conversion
 
-- **REQ-CTSA-070**: The function `ctsa_results_to_standard_schema()` returns the columns `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`.
-- **REQ-CTSA-071**: The function adds an empty column for each missing source column. It sets `賽事` to the meet name.
+- **REQ-CTSA-070**: The function `ctsa_results_to_standard_schema()` delegates to `standardize_result_df()` and returns the nine standard columns: `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`.
+- **REQ-CTSA-071**: The function sets `賽事` to the meet name, adds `""` for missing columns, and normalizes `比賽成績` to `HH:MM:SS.ss`.
 - **REQ-CTSA-072**: The function replaces empty values with `""` and converts all values to strings.
 
 ### 2.8 Program links (`oc ctsa program`)
@@ -155,7 +155,7 @@ The system replaces the characters `\ / : * ? " < > |` in file names with `_`.
 - **Known issue**: `combine_from_origin()` walks the folders with `os.walk()`. It does not sort the folders. The row order can change between file systems.
 - **Known issue**: The class `EventMetadata` declares the field `age_level` two times.
 - **Known issue**: `CTSAAPIHandler` gives `cache_dir` also to `SessionAPIHandler`. A GET can then write a second cache file with a URL-based name.
-- The CTSA output has no time normalization (see REQ-CTSA-050).
+- `CTSAReportScorePage.get_dataframe()` keeps raw report times (REQ-CTSA-050); `ctsa_results_to_standard_schema()` normalizes times to `HH:MM:SS.ss`.
 
 ## 5. Related tests
 

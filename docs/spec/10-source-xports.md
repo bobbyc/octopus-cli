@@ -35,11 +35,11 @@
 - **REQ-XPORTS-020**: `oc xports get --spreadsheet-id <id>` normalizes `result_time` using `df_standardize_time_record()`.
 - **REQ-XPORTS-021**: The command writes two UTF-8 BOM (`utf_8_sig`) CSV files:
   - Event metadata (`<output_stem>_events.csv`): columns `event_id`, `age_group`, `event_name`, `record_info` (deduplicated).
-  - Results (`--output`, default `xports_results.csv`): columns `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`.
+  - Results (`--output`, default `xports_results.csv`): unified nine standard columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`) via `standardize_result_df()`.
 
 ## 3. Known limits
 
-- The output has no `賽事` or `賽制` columns.
+- Source sheets do not provide `賽事` or `賽制`, so both default to `""`.
 - `fetch_sheets_info()` assumes UI tab order matches `bootstrapData` GID order.
 
 ## 4. Related tests

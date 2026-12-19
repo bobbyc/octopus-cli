@@ -8,6 +8,7 @@ from typing import List, Dict, Optional
 import sys
 from pathlib import Path
 from octopus_cli.crawler.time import df_standardize_time_record
+from octopus_cli.tool.schema import standardize_result_df
 
 
 def tpesa_parse_event_title(event_title):
@@ -61,14 +62,10 @@ def tpesa_convert_tour_data(tour_csv):
         # Concatenate the list of DataFrames into a single DataFrame
         df_merge = pd.concat([df_merge, df_event], ignore_index=True)
 
-    # convert time string to "HH:MM:SS.ss" format
-    df_merge = df_standardize_time_record(df_merge, "比賽成績")
     df_merge["姓名"] = df_merge.apply(lambda x: x["備註"] if "接力" in x["項目"] else x["姓名"], axis=1)
     df_merge["比賽成績"] = df_merge["比賽成績"].apply(lambda x: "" if x == "00:00.00" else x)
 
-    # reorder columns
-    df_merge = df_merge[["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註"]]
-    return df_merge
+    return standardize_result_df(df_merge, normalize_time=True)
 
 
 class TpesaPdfCrawler:

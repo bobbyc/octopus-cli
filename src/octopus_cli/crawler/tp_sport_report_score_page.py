@@ -67,6 +67,7 @@ class TPSportReportScorePage:
         df_report["項次"] = tag_idx
         df_report["歲級"] = age_level
         df_report["項目"] = event_name
+        df_report["賽制"] = event_type
 
         # Deterministic empties
         df_report = df_report.fillna("")

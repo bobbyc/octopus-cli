@@ -20,8 +20,9 @@ The full standard result schema has nine columns in this order:
 | `賽事` | Meet name | Competition name. |
 | `賽制` | Match type | Round type (`預賽`, `決賽`, `計時決賽`). |
 
-- **REQ-DATA-001**: New crawlers output the nine standard columns in exact order: `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`.
-- **REQ-DATA-002**: Existing crawlers vary in optional columns (`賽制`, `賽事`, `組別`, `水道`, `積分`). Each source spec records the exact columns produced today.
+- **REQ-DATA-001**: Result exports use `tool/schema.py` (`STANDARD_RESULT_COLUMNS`, `standardize_result_df()`) to output the nine standard columns in exact order: `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`.
+- **REQ-DATA-002**: `standardize_result_df()` maps common column aliases (`選手`/`運動員`/`參賽者`→`姓名`, `單位`/`泳隊名稱`→`單位名稱`, `成績`/`決賽成績`→`比賽成績`, `賽別`→`賽制`, `註記`→`備註`, `競賽項目`→`項目`, `組別`→`歲級` when `歲級` is absent), fills missing columns with `""`, and normalizes `比賽成績` to `HH:MM:SS.ss`.
+- **REQ-DATA-002A**: `df_merge_from_csv()` in `tool/dataframe.py` reads input CSVs with `encoding="utf-8-sig"` so both UTF-8 and BOM-prefixed files merge cleanly.
 
 ### 1.2 Heat sheet schema (分組表)
 

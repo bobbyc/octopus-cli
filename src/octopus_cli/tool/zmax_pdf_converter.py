@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 from typing import List
 from octopus_cli.crawler.time import df_standardize_time_record
+from octopus_cli.tool.schema import standardize_result_df
 
 class ZmaxPdfConverter:
     """Converter for ZMAX competition result PDFs."""
@@ -127,23 +128,8 @@ class ZmaxPdfConverter:
         }
         df.rename(columns=rename_map, inplace=True)
         
-        # Ensure result specific columns exist
-        expected_cols = ["名次", "姓名", "單位名稱", "歲級", "項目", "比賽成績", "備註"]
-        for col in expected_cols:
-            if col not in df.columns:
-                df[col] = ""
-
-        # Clean "姓名" (full-width spaces)
-        if "姓名" in df.columns:
-            df["姓名"] = df["姓名"].astype(str).str.replace("　", " ").str.strip()
-
-        # Standardize time format
-        if "比賽成績" in df.columns:
-             df = df_standardize_time_record(df, "比賽成績")
-
-        # Reorder
-        df = df[expected_cols]
-        return df
+        # Standardize to unified 9-column schema
+        return standardize_result_df(df, normalize_time=True)
 
     def to_csv(self, output_path: Path):
         """Save extracted data to CSV."""

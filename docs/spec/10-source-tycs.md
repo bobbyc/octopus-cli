@@ -41,7 +41,7 @@ Built-in `TYCS_YEAR_MAP` in `cli/tycs.py`:
 - **REQ-TYCS-010**: `tycs_convert_to_standard_schema()` maps `單位` to `單位名稱`, `成績` to `比賽成績`, and `註記` to `備註`.
 - **REQ-TYCS-011**: The function sets `賽事 = competition_name`, `歲級 = group.name`, and uses `event.name` for `項目` if no `項目` column exists.
 - **REQ-TYCS-012**: The function removes all whitespace from `姓名` values.
-- **REQ-TYCS-013**: The function selects `名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事` and normalizes `比賽成績` with `df_standardize_time_record()`.
+- **REQ-TYCS-013**: The function delegates to `standardize_result_df()`, mapping `賽別` to `賽制`, and returns all nine standard columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`) with normalized `比賽成績`.
 
 ### 2.3 CLI
 
@@ -51,7 +51,6 @@ Built-in `TYCS_YEAR_MAP` in `cli/tycs.py`:
 
 ## 3. Known limits
 
-- The output has no `賽制` column.
 - `TycsAPIHandler.fetch_html()` ignores `cache_dir`.
 - The site uses `http`, not `https`.
 

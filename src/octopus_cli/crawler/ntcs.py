@@ -13,6 +13,7 @@ import pandas as pd
 import urllib.parse
 from .session_api import SessionAPIHandler
 from .time import df_standardize_time_record
+from octopus_cli.tool.schema import standardize_result_df
 
 # Base URL template for New Taipei City Sports sites
 # Note: The year often changes in the URL path, e.g., stutea114
@@ -272,74 +273,27 @@ def ntcs_convert_to_standard_schema(
     event: NTCSEvent,
     competition_name: str
 ) -> pd.DataFrame:
-    """
-    Convert NTCS result DataFrame to standard CSV schema.
+    """Convert NTCS result DataFrame to the unified 9-column standard CSV schema."""
+    out = df.copy()
+    out.columns = [c.strip() for c in out.columns]
+    if "決賽成績" in out.columns:
+        out["比賽成績"] = out["決賽成績"]
+    elif "參賽成績" in out.columns and "比賽成績" not in out.columns:
+        out["比賽成績"] = out["參賽成績"]
 
-    Args:
-        df: Input DataFrame
-        event: NTCSEvent object containing metadata
-        competition_name: Name of the competition
+    clean_event_name = event.name.replace(event.group, "").replace("游泳", "").strip()
+    match_type = ""
+    for suffix in ("計時決賽", "準決賽", "預賽", "決賽"):
+        if clean_event_name.endswith(suffix):
+            match_type = suffix
+            clean_event_name = clean_event_name[: -len(suffix)].strip()
+            break
 
-    Returns:
-        Standardized DataFrame
-    """
-    # 1. Clean Column Names (remove external whitespace)
-    df.columns = [c.strip() for c in df.columns]
-
-    # 2. Map Columns
-    # Standard: 名次, 歲級, 項目, 姓名, 單位名稱, 比賽成績, 備註, 賽事
-    # NTCS: 名次, 組別, 道次, 編號, 姓名, 單位, 參賽成績, 決賽成績, 備註
-    
-    # We prefer "決賽成績" if available, else "參賽成績" (though usually for finals 決賽 is correct)
-    time_col = "決賽成績" if "決賽成績" in df.columns else "參賽成績"
-    
-    mapping = {
-        "名次": "名次",
-        "姓名": "姓名",
-        "單位": "單位名稱",
-        "備註": "備註",
-        time_col: "比賽成績",
-        # "組別": "Heat" # Optional, not in standard schema currently
-        # "道次": "Lane"
-    }
-    
-    df = df.rename(columns=mapping)
-
-    # 3. Derive Missing Columns
-    
-    # Event Name Cleaning
-    # Example: "男生組游泳200公尺自由式決賽" -> "200公尺自由式"
-    # Remove group prefix
-    clean_event_name = event.name.replace(event.group, "").replace("游泳", "")
-    # Remove suffix like "決賽" (Optional, per strictness, usually kept or stripped)
-    # Based on kcsat: "50公尺自由式-計時決賽" -> "50公尺自由式"
-    # Here: "200公尺自由式決賽" -> Let's keep "決賽" or strip it? 
-    # Usually "項目" should form a unique identifier with "歲級".
-    # Let's clean commonly known suffixes if desired, but for now exact name is safer, 
-    # just stripping common redundant prefixes.
-    
-    # Actually, looking at KCSAT, we strip suffixes.
-    # Let's strip "決賽" if it's at the end
-    if clean_event_name.endswith("決賽"):
-         clean_event_name = clean_event_name[:-2]
-
-    df["項目"] = clean_event_name
-    df["歲級"] = event.group # e.g. "男生組"
-    df["賽事"] = competition_name
-
-    if "備註" not in df.columns:
-        df["備註"] = ""
-        
-    # 4. Filter Columns
-    standard_cols = ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"]
-    # Ensure all exist
-    for col in standard_cols:
-        if col not in df.columns:
-            df[col] = "" # Should not happen for mapped/derived ones
-            
-    df = df[standard_cols]
-    
-    # 5. Standardize Time
-    df = df_standardize_time_record(df, column_name="比賽成績")
-    
-    return df
+    return standardize_result_df(
+        out,
+        meet_name=competition_name,
+        age_level=event.group,
+        event_name=clean_event_name,
+        match_type=match_type,
+        normalize_time=True,
+    )

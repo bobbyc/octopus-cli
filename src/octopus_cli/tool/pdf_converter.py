@@ -3,6 +3,7 @@ import pandas as pd
 from pathlib import Path
 from typing import List, Optional
 import re
+from octopus_cli.tool.schema import STANDARD_HEATSHEET_COLUMNS, standardize_result_df
 
 def parse_page_selection(pages_str: Optional[str], total_pages: int) -> List[int]:
     """Parse page specification like '1-2', '1,3,5', '2-' into 0-based page indices."""
@@ -119,11 +120,9 @@ class TpesaPdfConverter(BasePdfConverter):
         required_cols = ["名次", "姓名", "單位名稱", "比賽成績"]
         missing_cols = [col for col in required_cols if col not in df.columns]
         if missing_cols and not df.empty:
-            # Maybe the header detection was wrong or PDF format is different?
-            # For now, just warn or print.
             print(f"Warning: Missing columns {missing_cols}")
 
-        return df
+        return standardize_result_df(df, normalize_time=True)
 
     def to_csv(self, output_path: Path):
         """Save extracted data to CSV."""
@@ -196,7 +195,7 @@ class TpesaHeatsheetConverter(BasePdfConverter):
                     current_heat, total_heats, lane, name, team, reg_score, score, note
                 ])
 
-        output_header = ["項次", "歲級", "項目", "組次", "組數", "水道", "姓名", "單位名稱", "報名成績", "比賽成績", "備註"]
+        output_header = list(STANDARD_HEATSHEET_COLUMNS)
         if not structured_rows:
             return pd.DataFrame(columns=output_header)
 
@@ -273,7 +272,7 @@ class LionHeatsheetConverter(BasePdfConverter):
                     current_heat, total_heats, lane, name, team, reg_score, score, note
                 ])
 
-        output_header = ["項次", "歲級", "項目", "組次", "組數", "水道", "姓名", "單位名稱", "報名成績", "比賽成績", "備註"]
+        output_header = list(STANDARD_HEATSHEET_COLUMNS)
         if not structured_rows:
             return pd.DataFrame(columns=output_header)
 

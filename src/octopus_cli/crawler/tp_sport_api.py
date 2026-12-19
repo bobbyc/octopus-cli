@@ -12,6 +12,7 @@ from bs4 import BeautifulSoup
 
 from .session_api import SessionAPIHandler
 from .tp_sport_report_score_page import TPSportReportScorePage
+from octopus_cli.tool.schema import STANDARD_RESULT_COLUMNS, standardize_result_df
 
 
 __all__ = [
@@ -64,17 +65,7 @@ def _tpsport_default_headers(*, referer: Optional[str] = None) -> Dict[str, str]
     return headers
 
 
-TP_SPORT_STANDARD_RESULT_COLUMNS: List[str] = [
-    "名次",
-    "歲級",
-    "項目",
-    "id",
-    "姓名",
-    "單位名稱",
-    "比賽成績",
-    "備註",
-    "賽事",
-]
+TP_SPORT_STANDARD_RESULT_COLUMNS: List[str] = list(STANDARD_RESULT_COLUMNS)
 
 
 @dataclass(frozen=True)
@@ -375,46 +366,40 @@ class TPSportAPIHandler(SessionAPIHandler):
         return TPSportReportScorePage(html).parse()
 
 
-def tpsport_results_to_standard_schema(df_raw: pd.DataFrame, *, tournament_name: str) -> pd.DataFrame:
-    """Second-level normalization: returns the required stable 8-column CSV schema."""
+def tpsport_results_to_standard_schema(
+    df_raw: pd.DataFrame,
+    *,
+    tournament_name: str,
+    include_id: bool = False,
+) -> pd.DataFrame:
+    """Second-level normalization: returns the unified 9-column CSV schema."""
 
     df = df_raw.copy()
+    if "姓名" not in df.columns:
+        df["姓名"] = ""
 
-    # Ensure required columns exist (mapping layer responsibility)
-    for col in ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "id"]:
-        if col not in df.columns:
-            df[col] = ""
-
-    df["賽事"] = str(tournament_name)
-
-    # Clean double spaces and extract ID
+    # Clean double spaces and extract 4-digit athlete ID prefix
     def _parse_name_id(val):
         s = str(val).strip()
-        # "1234　Name" -> id="1234", name="Name"
-        # "1234Name" -> id="1234", name="Name"
-        
-        # Regex: Start with 4 digits (Capture Group 1), then anything (Capture Group 2)
         m = re.match(r"^(\d{4})(.*)$", s)
         if m:
             _id, _name = m.group(1), m.group(2)
         else:
             _id, _name = "", s
-            
-        # Filter out double-byte space
-        _name = _name.replace("　", "").strip()
+        _name = _name.replace("\u3000", "").strip()
         return _id, _name
 
     if not df.empty:
         parsed = df["姓名"].apply(_parse_name_id)
-        # Unzip into two lists
         ids, names = zip(*parsed)
         df["id"] = ids
         df["姓名"] = names
+    elif "id" not in df.columns:
+        df["id"] = ""
 
-    out = df[TP_SPORT_STANDARD_RESULT_COLUMNS].copy()
-
-    out = out.fillna("")
-    for c in out.columns:
-        out[c] = out[c].astype(str)
-
-    return out
+    return standardize_result_df(
+        df,
+        meet_name=str(tournament_name),
+        normalize_time=True,
+        extra_columns=["id"] if include_id else None,
+    )
