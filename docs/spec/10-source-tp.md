@@ -50,19 +50,21 @@ Code: `crawler/tp.py` (DSport, ESport), `crawler/tp_sport_api.py`, `crawler/tp_s
 - **REQ-TPDS-005**: The method `get_events()` joins the schedule and the item list on `Item`. It drops an event when the item has no `ItemId`.
 - **REQ-TPDS-006**: The method `get_levels()` returns one level for each distinct `TmId` in event order. The level name comes from the `TmId` table.
 - **REQ-TPDS-007**: The function `tp_convert_scoreview_to_dataframe()` maps `Abbname`→`單位名稱`, `Name`→`姓名`, `Score`→`比賽成績`, `dRank`→`分組名次`, `Rank`→`名次`, `Remark`→`備註`.
-- **REQ-TPDS-008**: The function removes `<br/>` from `Name`. For relays, the names of all swimmers are joined with no separator.
+- **REQ-TPDS-008**: The function `tp_convert_scoreview_to_dataframe()` replaces `<br/>` in `Name` with a single space and collapses extra whitespace. For relays, teammate names stay separated by spaces. It returns an empty `DataFrame` when `json_data` is empty or is not a list.
 - **REQ-TPDS-009**: The function normalizes `比賽成績` with `convert_time_string()` (see [02-data-model.md](02-data-model.md)).
-- **REQ-TPDS-010**: The method `get_results()` sets `歲級` from the `TmId` table and `項目` from the event name. It sets `賽事` to the competition name.
+- **REQ-TPDS-010**: The method `get_events()` caches event tables in memory (`self._events_cache`) per instance and validates required columns before indexing. The method `get_results()` sets `歲級` from the `TmId` table and `項目` from the event name. It sets `賽事` to the competition name.
 - **REQ-TPDS-011**: The function `tp_convert_to_standard_schema()` drops rows where both `姓名` and `單位名稱` are empty.
 - **REQ-TPDS-012**: The DSport and ESport result schema uses the unified nine columns (`名次`, `歲級`, `項目`, `姓名`, `單位名稱`, `比賽成績`, `備註`, `賽事`, `賽制`), defaulting `賽制` to `"決賽"`.
+- **REQ-TPDS-013**: The handler applies a polite delay (`request_delay`, default `0.15` seconds) before live network requests. It skips this delay when it reads from fixtures or the file cache.
+- **REQ-TPDS-014**: The `oc tpds` commands validate `--area` against `"1"`-`"4"` or `"all"` and exit with code `1` on invalid values. The `oc tpds ls` and `oc tpes ls` commands list the available events. All `oc tpds` and `oc tpes` commands accept `--fixture-dir` and default `--year` to the current ROC year when omitted.
 
 #### History (top 8)
 
 - **REQ-TPDS-020**: The history response is a list of `{"Item": <event>, "lisRank": [<8 strings>]}`.
-- **REQ-TPDS-021**: The function `tp_convert_json_to_dataframe()` makes 8 rows for each event. `名次` is `1` to `8`.
+- **REQ-TPDS-021**: The function `tp_convert_json_to_dataframe()` iterates `lisRank[:8]` safely. It creates one row per non-empty rank slot (or when fewer than 8 entries exist) and sets `名次` from `1` up to `8`.
 - **REQ-TPDS-022**: The function `tp_parse_rank_string()` splits a rank string `<name><br/>(<school>)<br/><time>`. It removes tab characters. It replaces `<br/>` between relay names with a space.
 - **REQ-TPDS-023**: The function converts the time with `convert_time_format()`.
-- **REQ-TPDS-024**: The history command queries `TmId` `M` and `F` only.
+- **REQ-TPDS-024**: The history command queries `HISTORY_GENDERS` (`"M"`, `"F"`, and `"X"`).
 
 #### Heats (DSport only)
 
@@ -85,14 +87,12 @@ Code: `crawler/tp.py` (DSport, ESport), `crawler/tp_sport_api.py`, `crawler/tp_s
 | `oc tpes get` | `<year>北市小.csv` |
 | `oc tpes history` | `<year>北市小_history.csv` |
 
-All files use UTF-8 without BOM.
+All commands resolve output paths with `safe_output_path()` and write CSV files in UTF-8 with BOM (`utf-8-sig`).
 
 ### A.5 Known limits
 
 - **Known issue**: The function `tp_convert_teamview_to_dataframe()` maps `RdNo`→`項次` and `TmNo`→`水道`. The heat table maps `TmNo`→`組別` and `RdNo`→`水道`. The two mappings do not agree.
-- **Known issue**: The defaults of `--year` are not the same: `oc tpds get` and `oc tpes get` use `113`; `oc tpds heats` uses `115`.
-- **Known issue**: The `--debug` option only controls the display of per-event errors. Without `--debug`, the command hides these errors.
-- The `oc tpds` and `oc tpes` commands have no `--fixture-dir` option. Only the Python API accepts `fixture_dir`.
+- Without `--debug`, `oc tpds get` and `oc tpes get` count per-event errors and print a summary warning when failures occur; use `--debug` to print full per-event details.
 - The API is anonymous. The handler sends no special headers.
 
 ### A.6 Related tests
@@ -102,6 +102,7 @@ All files use UTF-8 without BOM.
 | `test/test_tp_dsport_parser.py` | DSport handler with fixtures |
 | `test/test_tp_dsport_teamview_parser.py` | `ScoreList` conversion, heats |
 | `test/test_tp_esport_parser.py` | ESport handler with fixtures |
+| `test/test_tp_cli_offline.py` | Offline `tpds` and `tpes` CLI, relay spacing, short rank lists, and event cache |
 
 Fixtures: `test/fixtures/tp_dsport/`, `test/fixtures/tp_esport/`.
 
