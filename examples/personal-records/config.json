@@ -1,0 +1,28 @@
+{
+    "cache": true,
+    "cache_dir": "cache",
+    "tournaments": {
+        "114範例賽A": {"date": "2025-02-08"},
+        "114範例賽B": {"date": "2025-09-28"}
+    },
+    "records": {
+        "pb": {
+            "generate_report": true,
+            "lookup_csv": ["output/example-merged.csv"],
+            "included_teams": ["範例國小", "範例國小Ａ"]
+        }
+    },
+    "report": {
+        "範例國小": {
+            "generate_report": true,
+            "lookup_csv": ["output/example-merged.csv"],
+            "report_html": "templates/report.html",
+            "report_css": "templates/report.css",
+            "report_banner": "",
+            "tour_history": ["114範例賽A"],
+            "report_tour": "114範例賽B",
+            "report_team": ["範例國小", "範例國小Ａ"],
+            "report_dir": "output/reports/example"
+        }
+    }
+}

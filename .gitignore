@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# IDE and agent local state
+.vscode/
+.idea/
+.devcontainer/
+.claude/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# Local data and output (never commit crawled data)
+cache/
+output/

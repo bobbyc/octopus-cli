@@ -1,0 +1,5 @@
+{
+  "result": true,
+  "msg": "取得資料",
+  "select": "<select name=\"event_filter\" class=\"event_filter\" rel=\"event_filter\" >\n<option value=\"0\">--選擇欲查詢的比賽項目--</option>\n<option value=\"2354\">200公尺混合式-計時決賽</option>\n<option value=\"2364\">50公尺蛙式-計時決賽</option>\n<option value=\"2374\">100公尺自由式-計時決賽</option>\n<option value=\"2387\">4x50公尺混合式接力-計時決賽</option>\n<option value=\"2391\">200公尺自由式-計時決賽</option>\n<option value=\"2403\">50公尺蝶式-計時決賽</option>\n<option value=\"2413\">50公尺自由式-計時決賽</option>\n<option value=\"2425\">100公尺仰式-計時決賽</option>\n<option value=\"2437\">4x50公尺自由式接力-計時決賽</option>\n<option value=\"2443\">100公尺蛙式-計時決賽</option>\n<option value=\"2455\">100公尺蝶式-計時決賽</option>\n<option value=\"2469\">50公尺仰式-計時決賽</option>\n</select>"
+}

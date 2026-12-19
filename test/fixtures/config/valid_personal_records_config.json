@@ -1,0 +1,32 @@
+{
+    "cache": true,
+    "cache_dir": "test_cache",
+    "tournaments": {
+        "114測試賽": {"date": "2025-01-15"},
+        "114測試賽2": {"date": "2025-02-20"}
+    },
+    "records": {
+        "pb": {
+            "generate_report": true,
+            "lookup_csv": ["data1.csv", "data2.csv"],
+            "included_teams": ["測試學校A", "測試學校B"],
+            "report_html": "template.html",
+            "report_css": "style.css",
+            "report_banner": "banner.png",
+            "report_dir": "reports"
+        }
+    },
+    "report": {
+        "測試學校A": {
+            "generate_report": true,
+            "lookup_csv": ["data1.csv"],
+            "report_html": "template.html",
+            "report_css": "style.css",
+            "report_banner": "banner.png",
+            "tour_history": ["114測試賽"],
+            "report_tour": "114測試賽2",
+            "report_team": ["測試學校A"],
+            "report_dir": "reports/team_a"
+        }
+    }
+}

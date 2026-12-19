@@ -1,0 +1,5 @@
+{
+  "result": true,
+  "msg": "取得資料",
+  "select": "<select name=\"level_filter\" class=\"level_filter\" rel=\"level_filter\" >\n<option value=\"0\">--請先選擇比賽--</option>\n<option value=\"1\">國小1-2年級男生組</option>\n<option value=\"2\">國小1-2年級女生組</option>\n<option value=\"3\">國小3-4年級男生組</option>\n<option value=\"4\">國小3-4年級女生組</option>\n<option value=\"5\">國小5-6年級男生組</option>\n<option value=\"6\">國小5-6年級女生組</option>\n<option value=\"7\">國中男生組</option>\n<option value=\"8\">國中女生組</option>\n<option value=\"9\">高中男生組</option>\n<option value=\"10\">高中女生組</option>\n</select>"
+}

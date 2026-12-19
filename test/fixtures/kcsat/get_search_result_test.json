@@ -1,0 +1,5 @@
+{
+  "result": true,
+  "msg": "取得資料",
+  "table": "<table class='result_table'>\n<tr>\n<th>名次</th>\n<th>姓名</th>\n<th>單位名稱</th>\n<th>比賽成績</th>\n<th>備註</th>\n</tr>\n<tr>\n<td>1</td>\n<td>張小明</td>\n<td>範例140國小</td>\n<td>00:31.54</td>\n<td></td>\n</tr>\n<tr>\n<td>2</td>\n<td>李小華</td>\n<td>範例146國小</td>\n<td>00:32.18</td>\n<td></td>\n</tr>\n<tr>\n<td>3</td>\n<td>王大同</td>\n<td>範例152國小</td>\n<td>00:33.42</td>\n<td>破大會紀錄</td>\n</tr>\n<tr>\n<td>4</td>\n<td>陳小玲</td>\n<td>範例131國小</td>\n<td>00:34.01</td>\n<td></td>\n</tr>\n<tr>\n<td>5</td>\n<td>林志明</td>\n<td>範例124國小</td>\n<td>00:34.89</td>\n<td></td>\n</tr>\n<tr>\n<td>6</td>\n<td>黃小芬</td>\n<td>範例171國小</td>\n<td>00:35.20</td>\n<td></td>\n</tr>\n<tr>\n<td>7</td>\n<td>劉大明</td>\n<td>範例195國小</td>\n<td>00:35.67</td>\n<td></td>\n</tr>\n<tr>\n<td>8</td>\n<td>吳小美</td>\n<td>範例136國小</td>\n<td>00:36.11</td>\n<td></td>\n</tr>\n</table>"
+}

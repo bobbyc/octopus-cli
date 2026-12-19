@@ -1,0 +1,7 @@
+{
+    "cache": false,
+    "merge": {
+        "name": "test"
+        "glob_csv": "*.csv"
+    }
+}

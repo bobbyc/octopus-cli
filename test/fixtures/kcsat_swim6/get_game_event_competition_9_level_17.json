@@ -1,0 +1,5 @@
+{
+  "result": true,
+  "msg": "取得資料",
+  "select": "<select name=\"event_filter\" class=\"event_filter\" rel=\"event_filter\" >\n<option value=\"0\">--選擇欲查詢的比賽項目--</option>\n<option value=\"230\">1500公尺-計時決賽</option>\n<option value=\"234\">200公尺蝶式-計時決賽</option>\n<option value=\"238\">50公尺自由式-計時決賽</option>\n<option value=\"242\">50公尺蛙式-計時決賽</option>\n<option value=\"246\">200公尺仰式-計時決賽</option>\n<option value=\"250\">200公尺自由式-計時決賽</option>\n<option value=\"254\">50公尺仰式-計時決賽</option>\n<option value=\"258\">100公尺蛙式-計時決賽</option>\n<option value=\"262\">200公尺混合式-計時決賽</option>\n<option value=\"266\">4x100公尺混合式接力-計時決賽</option>\n<option value=\"270\">800公尺-計時決賽</option>\n<option value=\"274\">50公尺蝶式-計時決賽</option>\n<option value=\"278\">100公尺自由式-計時決賽</option>\n<option value=\"282\">400公尺混合式-計時決賽</option>\n<option value=\"286\">4x100公尺自由式接力-計時決賽</option>\n<option value=\"290\">400公尺自由式-計時決賽</option>\n<option value=\"294\">100公尺仰式-計時決賽</option>\n<option value=\"298\">100公尺蝶式-計時決賽</option>\n<option value=\"302\">200公尺蛙式-計時決賽</option>\n<option value=\"306\">4x200公尺自由式接力-計時決賽</option>\n</select>"
+}

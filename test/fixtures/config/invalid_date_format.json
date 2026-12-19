@@ -1,0 +1,9 @@
+{
+    "cache": false,
+    "cache_dir": "cache",
+    "tournaments": {
+        "114測試賽": {"date": "2025/01/15"}
+    },
+    "records": {},
+    "report": {}
+}

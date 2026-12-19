@@ -1,0 +1,5 @@
+{
+  "result": true,
+  "msg": "取得資料",
+  "select": "<select name=\"level_filter\" class=\"level_filter\" rel=\"level_filter\" >\n<option value=\"0\">--選擇欲查詢的比賽級別--</option>\n<option value=\"17\">國中 女子組</option>\n<option value=\"18\">國中 男子組</option>\n<option value=\"19\">高中 女子組</option>\n<option value=\"20\">高中 男子組</option>\n<option value=\"11\">國小低年級 女子組</option>\n<option value=\"12\">國小低年級 男子組</option>\n<option value=\"13\">國小中年級 女子組</option>\n<option value=\"14\">國小中年級 男子組</option>\n<option value=\"15\">國小高年級 女子組</option>\n<option value=\"16\">國小高年級 男子組</option>\n<option value=\"185\">幼童 女子組</option>\n<option value=\"186\">幼童 男子組</option>\n<option value=\"271\">國小低年級</option>\n<option value=\"272\">國小中年級</option>\n<option value=\"273\">國小高年級</option>\n<option value=\"274\">國中</option>\n<option value=\"275\">高中</option>\n</select>"
+}

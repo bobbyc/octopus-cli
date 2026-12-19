@@ -1,0 +1,14 @@
+{
+    "cache": false,
+    "cache_dir": "cache",
+    "merge": {
+        "name": "測試賽事",
+        "glob_csv": "*.csv",
+        "output_dir": "output",
+        "columns": ["名次", "歲級", "項目", "姓名", "單位名稱", "比賽成績", "備註", "賽事"],
+        "tour_name_pattern": "\\.csv$",
+        "team_filter": {
+            "測試隊": ["測試學校A", "測試學校B"]
+        }
+    }
+}

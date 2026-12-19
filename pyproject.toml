@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "octopus-cli"
+version = "0.1.0"
+authors = [
+  { name="Bobby Chien" },
+]
+description = "A CLI tool for swimming data crawler"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["swimming", "crawler", "cli", "taiwan"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Environment :: Console",
+  "Topic :: Utilities",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "typer",
+    "rich",
+    "pydantic",
+    "pandas",
+    "beautifulsoup4",
+    "requests",
+    "lxml",
+    "html5lib",
+    "pdfplumber",
+    "pdfkit"
+]
+
+[project.urls]
+Homepage = "https://github.com/bobbyc/octopus-cli"
+Repository = "https://github.com/bobbyc/octopus-cli.git"
+Issues = "https://github.com/bobbyc/octopus-cli/issues"
+
+[project.scripts]
+oc = "octopus_cli.cli.main:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
+]
+

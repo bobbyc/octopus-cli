@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <title>CTSA game_data fixture</title>
+</head>
+<body>
+  <nav>
+    <a class="dropdown-item" href="/CTSA/public/race/game_data.aspx">賽事系統</a>
+  </nav>
+
+  <form name="aspnetForm" method="post" action="./game_data.aspx" id="aspnetForm">
+    <input type="hidden" name="__VIEWSTATE" value="dummy" />
+    <input type="hidden" name="__EVENTVALIDATION" value="dummy" />
+
+    <select name="ctl00$ContentPlaceHolder1$DD_Activity_ID" id="ctl00_ContentPlaceHolder1_DD_Activity_ID" class="form-control">
+      <option value=""></option>
+      <option value="108" selected="selected">111年全國小學游泳錦標賽</option>
+      <option value="109">111年全國中正盃游泳錦標賽</option>
+    </select>
+
+    <table class="table" id="ctl00_ContentPlaceHolder1_GridView1">
+      <tr>
+        <th>賽程編號</th><th>開始時間</th><th>競賽項目</th><th>賽制</th><th>成績報告</th>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td><span>08/06 08:30</span></td>
+        <td align="left">
+          <span><a href="default.aspx?rsid=33902&amp;Activity_ID=108">國小低年級女子組游泳 200公尺自由式 計時決賽</a></span>
+        </td>
+        <td>一般賽制</td>
+        <td><span><a href="Report_Score.aspx?id=33902" target="_blank">成績報告</a></span></td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td><span>08/06 08:30</span></td>
+        <td align="left">
+          <span><a href="default.aspx?rsid=33901&amp;Activity_ID=108">國小低年級男子組游泳 200公尺自由式 計時決賽</a></span>
+        </td>
+        <td>一般賽制</td>
+        <td><span><a href="Report_Score.aspx?id=33901" target="_blank">成績報告</a></span></td>
+      </tr>
+    </table>
+  </form>
+</body>
+</html>

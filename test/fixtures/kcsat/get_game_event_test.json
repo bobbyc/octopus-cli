@@ -1,0 +1,5 @@
+{
+  "result": true,
+  "msg": "取得資料",
+  "select": "<select name=\"event_filter\" class=\"event_filter\" rel=\"event_filter\" >\n<option value=\"0\">--請先選擇比賽與級別--</option>\n<option value=\"1\">50公尺自由式</option>\n<option value=\"2\">100公尺自由式</option>\n<option value=\"3\">200公尺自由式</option>\n<option value=\"4\">50公尺仰式</option>\n<option value=\"5\">100公尺仰式</option>\n<option value=\"6\">50公尺蛙式</option>\n<option value=\"7\">100公尺蛙式</option>\n<option value=\"8\">50公尺蝶式</option>\n<option value=\"9\">100公尺蝶式</option>\n<option value=\"10\">200公尺混合式</option>\n</select>"
+}

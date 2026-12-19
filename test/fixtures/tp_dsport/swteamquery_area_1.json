@@ -1,0 +1,442 @@
+[
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張測測",
+    "TmNo": "6",
+    "RdNo": "4",
+    "Item": "50公尺自由式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張試試",
+    "TmNo": "6",
+    "RdNo": "6",
+    "Item": "50公尺自由式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "李構虛",
+    "TmNo": "4",
+    "RdNo": "1",
+    "Item": "50公尺蛙式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張名試",
+    "TmNo": "2",
+    "RdNo": "1",
+    "Item": "50公尺蛙式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張試構",
+    "TmNo": "5",
+    "RdNo": "2",
+    "Item": "50公尺仰式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "李構虛",
+    "TmNo": "5",
+    "RdNo": "7",
+    "Item": "50公尺仰式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "吳測範",
+    "TmNo": "4",
+    "RdNo": "5",
+    "Item": "50公尺蝶式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "李試構",
+    "TmNo": "2",
+    "RdNo": "5",
+    "Item": "50公尺蝶式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "李構範",
+    "TmNo": "5",
+    "RdNo": "5",
+    "Item": "100公尺自由式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張試試",
+    "TmNo": "5",
+    "RdNo": "3",
+    "Item": "100公尺自由式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "李試構",
+    "TmNo": "2",
+    "RdNo": "2",
+    "Item": "100公尺蛙式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張名試",
+    "TmNo": "2",
+    "RdNo": "7",
+    "Item": "100公尺蛙式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張試構",
+    "TmNo": "3",
+    "RdNo": "3",
+    "Item": "100公尺仰式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "李構範",
+    "TmNo": "3",
+    "RdNo": "2",
+    "Item": "100公尺仰式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "吳測範",
+    "TmNo": "2",
+    "RdNo": "5",
+    "Item": "100公尺蝶式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "陳範虛",
+    "TmNo": "2",
+    "RdNo": "6",
+    "Item": "100公尺蝶式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "吳構例",
+    "TmNo": "3",
+    "RdNo": "6",
+    "Item": "200公尺自由式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張測測",
+    "TmNo": "2",
+    "RdNo": "4",
+    "Item": "200公尺自由式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "吳構例",
+    "TmNo": "3",
+    "RdNo": "4",
+    "Item": "200公尺混合式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "陳範虛",
+    "TmNo": "3",
+    "RdNo": "2",
+    "Item": "200公尺混合式"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "",
+    "TmNo": "3",
+    "RdNo": "7",
+    "Item": "4x50公尺自由式接力"
+  },
+  {
+    "TmId": "F",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "",
+    "TmNo": "2",
+    "RdNo": "2",
+    "Item": "4x50公尺混合式接力"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "王名構",
+    "TmNo": "5",
+    "RdNo": "1",
+    "Item": "50公尺自由式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "林虛試",
+    "TmNo": "4",
+    "RdNo": "5",
+    "Item": "50公尺自由式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "王名構",
+    "TmNo": "4",
+    "RdNo": "1",
+    "Item": "50公尺蛙式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "林虛試",
+    "TmNo": "4",
+    "RdNo": "1",
+    "Item": "50公尺仰式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "林名虛",
+    "TmNo": "3",
+    "RdNo": "4",
+    "Item": "50公尺蝶式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張名例",
+    "TmNo": "3",
+    "RdNo": "5",
+    "Item": "50公尺蝶式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張例測",
+    "TmNo": "5",
+    "RdNo": "1",
+    "Item": "100公尺自由式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "劉範假",
+    "TmNo": "4",
+    "RdNo": "7",
+    "Item": "100公尺自由式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張虛名",
+    "TmNo": "3",
+    "RdNo": "2",
+    "Item": "100公尺蛙式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "王假範",
+    "TmNo": "3",
+    "RdNo": "7",
+    "Item": "100公尺蛙式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張例測",
+    "TmNo": "3",
+    "RdNo": "6",
+    "Item": "100公尺仰式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "劉範假",
+    "TmNo": "3",
+    "RdNo": "7",
+    "Item": "100公尺仰式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張名例",
+    "TmNo": "3",
+    "RdNo": "3",
+    "Item": "100公尺蝶式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "林名虛",
+    "TmNo": "3",
+    "RdNo": "1",
+    "Item": "100公尺蝶式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "黃例構",
+    "TmNo": "3",
+    "RdNo": "6",
+    "Item": "200公尺自由式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "王假範",
+    "TmNo": "3",
+    "RdNo": "2",
+    "Item": "200公尺自由式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "黃例構",
+    "TmNo": "2",
+    "RdNo": "5",
+    "Item": "200公尺混合式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "張虛名",
+    "TmNo": "2",
+    "RdNo": "6",
+    "Item": "200公尺混合式"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "",
+    "TmNo": "3",
+    "RdNo": "1",
+    "Item": "4x50公尺自由式接力"
+  },
+  {
+    "TmId": "M",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "",
+    "TmNo": "2",
+    "RdNo": "4",
+    "Item": "4x50公尺混合式接力"
+  },
+  {
+    "TmId": "X",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "",
+    "TmNo": "3",
+    "RdNo": "1",
+    "Item": "4x50公尺男女混合自由式接力"
+  },
+  {
+    "TmId": "X",
+    "Ctype": "LC",
+    "Abbname": "玉成",
+    "PlayerNo": "",
+    "Name": "",
+    "TmNo": "2",
+    "RdNo": "7",
+    "Item": "4x50公尺男女混合混合式接力"
+  }
+]
