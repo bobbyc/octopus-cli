@@ -15,7 +15,10 @@ for different data sources (KCSAT, TP, etc.).
 import requests
 import os
 import json
+import time
 from typing import Optional, Dict, Any
+
+from octopus_cli.tool.path_safety import safe_cache_filename, safe_output_path
 
 
 class SessionAPIHandler:
@@ -30,7 +33,13 @@ class SessionAPIHandler:
     - Optional file-based caching for responses
     """
 
-    def __init__(self, base_url: str, init_url: Optional[str] = None, cache_dir: Optional[str] = None):
+    def __init__(
+        self,
+        base_url: str,
+        init_url: Optional[str] = None,
+        cache_dir: Optional[str] = None,
+        request_delay: float = 0.0,
+    ):
         """
         Initialize the session API handler.
 
@@ -40,12 +49,21 @@ class SessionAPIHandler:
                      If None, session is initialized on first API call.
             cache_dir: Optional cache directory for storing responses.
                       If None, caching is disabled.
+            request_delay: Optional minimum delay in seconds between live HTTP requests.
         """
         self.base_url = base_url
         self.init_url = init_url
         self.cache_dir = cache_dir
+        self.request_delay = max(0.0, float(request_delay))
         self.session = requests.Session()
         self._session_initialized = False
+        self._has_made_live_request = False
+
+    def _throttle(self):
+        """Apply optional request rate limiting between live network calls."""
+        if self._has_made_live_request and self.request_delay > 0:
+            time.sleep(self.request_delay)
+        self._has_made_live_request = True
 
     def _init_session(self):
         """
@@ -55,6 +73,7 @@ class SessionAPIHandler:
         (e.g., login, obtain specific cookies, set headers).
         """
         if self.init_url and not self._session_initialized:
+            self._throttle()
             self.session.get(self.init_url, timeout=30)
             self._session_initialized = True
 
@@ -77,12 +96,8 @@ class SessionAPIHandler:
         if self.cache_dir is None:
             return None
 
-        # Create safe filename from URL
-        safe_filename = url.replace('/', '_').replace(':', '_')
-        if extension and not safe_filename.endswith(extension):
-            safe_filename += extension
-
-        return os.path.join(self.cache_dir, safe_filename)
+        cache_filename = safe_cache_filename(url, extension=extension)
+        return str(safe_output_path(self.cache_dir, cache_filename, fallback="cache_entry"))
 
     def _load_from_cache(self, cache_path: str, is_json: bool = False) -> Optional[Any]:
         """
@@ -159,6 +174,7 @@ class SessionAPIHandler:
 
         # Fetch from network
         self._ensure_session()
+        self._throttle()
         response = self.session.get(url, timeout=timeout, headers=headers)
         response.raise_for_status()
 
@@ -199,6 +215,7 @@ class SessionAPIHandler:
 
         # Fetch from network
         self._ensure_session()
+        self._throttle()
         response = self.session.get(url, timeout=timeout, headers=headers)
         response.raise_for_status()
         html = response.text
@@ -233,6 +250,7 @@ class SessionAPIHandler:
             requests.RequestException: If request fails
         """
         self._ensure_session()
+        self._throttle()
         response = self.session.post(url, data=data, json=json_data, timeout=timeout, headers=headers)
         response.raise_for_status()
         return response.json()
@@ -284,6 +302,7 @@ class SessionAPIHandler:
             requests.RequestException: If request fails
         """
         self._ensure_session()
+        self._throttle()
         response = self.session.post(url, data=data, timeout=timeout, headers=headers)
         response.raise_for_status()
         return response.text

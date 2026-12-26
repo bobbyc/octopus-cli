@@ -68,10 +68,29 @@ def tpesa_convert_tour_data(tour_csv):
     return standardize_result_df(df_merge, normalize_time=True)
 
 
+import logging
+from urllib.parse import urljoin, urlparse
+
+from octopus_cli.tool.url_safety import validate_identifier, validate_url
+
+logger = logging.getLogger(__name__)
+
+TPESA_ALLOWED_HOSTS = (
+    "tpesa.org.tw",
+    "www.tpesa.org.tw",
+    "drive.google.com",
+    "docs.google.com",
+    "drive.usercontent.google.com",
+)
+DEFAULT_MAX_PDF_BYTES = 50 * 1024 * 1024  # 50 MiB
+
+
 class TpesaPdfCrawler:
     BASE_URL = "https://tpesa.org.tw/new/"
 
-    def __init__(self):
+    def __init__(self, timeout: int = 30, max_pdf_bytes: int = DEFAULT_MAX_PDF_BYTES):
+        self.timeout = timeout
+        self.max_pdf_bytes = max_pdf_bytes
         self.session = requests.Session()
         self.session.headers.update({
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Safari/537.36"
@@ -79,7 +98,7 @@ class TpesaPdfCrawler:
 
     def fetch_results_page(self) -> str:
         """Fetch the main page content."""
-        response = self.session.get(self.BASE_URL)
+        response = self.session.get(self.BASE_URL, timeout=self.timeout)
         response.raise_for_status()
         response.encoding = 'utf-8'
         return response.text
@@ -101,10 +120,14 @@ class TpesaPdfCrawler:
             # Handles single or double quotes
             match = re.search(r"window\.open\(['\"]([^'\"]+)['\"]\)", onclick_val)
             if match and ("成績" in text or "紀錄" in text):
-                url = match.group(1)
+                url = urljoin(self.BASE_URL, match.group(1))
+                try:
+                    safe_url = validate_url(url, allowed_hosts=TPESA_ALLOWED_HOSTS, allowed_schemes=("https", "http"))
+                except ValueError:
+                    continue
                 links.append({
                     "title": text,
-                    "url": url
+                    "url": safe_url
                 })
 
         # Strategy 2: Find 'a' tags (fallback or for other docs)
@@ -113,9 +136,14 @@ class TpesaPdfCrawler:
             href = a['href']
             
             if ("成績" in text or "紀錄" in text) and href not in ['#', '/']:
+                url = urljoin(self.BASE_URL, href)
+                try:
+                    safe_url = validate_url(url, allowed_hosts=TPESA_ALLOWED_HOSTS, allowed_schemes=("https", "http"))
+                except ValueError:
+                    continue
                 links.append({
                     "title": text,
-                    "url": href
+                    "url": safe_url
                 })
         
         # Dedup by url
@@ -129,23 +157,43 @@ class TpesaPdfCrawler:
         return unique_links
 
     def download_pdf(self, url: str, output_path: Path):
-        """Download a file from URL to local path."""
-        # Handle Google Drive links specifically if needed, 
-        # but for now we try a direct GET. 
-        # Often Drive links need 'drive.google.com/uc?export=download&id=...'
-        
-        if "drive.google.com" in url and "/view" in url:
-            # Convert view link to download link if possible
-            # e.g., https://drive.google.com/file/d/FILE_ID/view?usp=sharing
-            # -> https://drive.google.com/uc?export=download&id=FILE_ID
-            file_id_match = re.search(r'/d/([^/]+)', url)
-            if file_id_match:
-                file_id = file_id_match.group(1)
-                url = f"https://drive.google.com/uc?export=download&id={file_id}"
+        """Download a PDF file from an allowed URL to local path with size and header checks."""
+        safe_url = validate_url(url, allowed_hosts=TPESA_ALLOWED_HOSTS, allowed_schemes=("https", "http"))
+        parsed = urlparse(safe_url)
+        hostname = (parsed.hostname or "").lower()
 
-        response = self.session.get(url, stream=True)
+        if hostname in {"drive.google.com", "docs.google.com"} and "/view" in parsed.path:
+            file_id_match = re.search(r"/d/([^/]+)", parsed.path)
+            if file_id_match:
+                file_id = validate_identifier(file_id_match.group(1), pattern=r"[A-Za-z0-9_-]+", name="Google Drive file ID")
+                safe_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+                parsed = urlparse(safe_url)
+
+        if parsed.scheme == "http":
+            logger.warning("Downloading TPESA PDF over plaintext HTTP: %s", safe_url)
+
+        response = self.session.get(safe_url, stream=True, timeout=self.timeout)
         response.raise_for_status()
-        
-        with open(output_path, 'wb') as f:
-            for chunk in response.iter_content(chunk_size=8192):
-                f.write(chunk)
+
+        total_bytes = 0
+        header_checked = False
+        output_file = Path(output_path)
+        try:
+            with open(output_file, "wb") as f:
+                for chunk in response.iter_content(chunk_size=8192):
+                    if not chunk:
+                        continue
+                    if not header_checked:
+                        header_checked = True
+                        if not chunk.lstrip().startswith(b"%PDF-"):
+                            raise ValueError(f"Downloaded content from {safe_url!r} is not a valid PDF file")
+                    total_bytes += len(chunk)
+                    if total_bytes > self.max_pdf_bytes:
+                        raise ValueError(f"Downloaded PDF exceeds maximum allowed size ({self.max_pdf_bytes} bytes)")
+                    f.write(chunk)
+            if not header_checked:
+                raise ValueError(f"Downloaded empty response from {safe_url!r}")
+        except Exception:
+            if output_file.exists():
+                output_file.unlink()
+            raise

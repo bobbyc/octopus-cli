@@ -28,6 +28,7 @@ from bs4 import BeautifulSoup
 from octopus_cli.crawler.time import convert_to_minutes_format
 from octopus_cli.tool.dataframe import df_extract_unique_names
 from octopus_cli.tool.path_safety import safe_output_path
+from octopus_cli.tool.url_safety import validate_local_asset_path
 
 
 def group_data_by_items_events(df, name, order_items, order_meet):
@@ -51,20 +52,40 @@ def group_data_by_items_events(df, name, order_items, order_meet):
         4. Create pivot table using 'max' to get best time per event/competition
         5. Fill missing values for cleaner presentation
     """
-    filtered_df = df[df["姓名"].str.contains(name, na=False)]
+    filtered_df = df[df["姓名"].astype(str).str.contains(str(name), na=False, regex=False)].copy()
     filtered_df = filtered_df.dropna(subset=["賽事"])
     filtered_df["項目"] = pd.Categorical(filtered_df["項目"], categories=order_items, ordered=True)
     filtered_df["賽事"] = pd.Categorical(filtered_df["賽事"], categories=order_meet, ordered=True)
     filtered_df = filtered_df.sort_values(["項目", "賽事"])
     pivot_df = filtered_df.pivot_table(index="項目", columns="賽事", values="比賽成績", aggfunc="max", observed=False)
     pivot_df = pivot_df.fillna("---")
-    # print( pivot_df.columns)
 
     # Convert all time values from "HH:MM:SS.ss" to "MM:SS.ss" format
     for col in pivot_df.columns:
         pivot_df[col] = pivot_df[col].apply(convert_to_minutes_format)
 
     return pivot_df
+
+
+def build_pdf_options(*, report_css: str | None = None, report_banner: str | None = None) -> dict:
+    """Return hardened wkhtmltopdf options for personal PDF report generation."""
+    pdf_options: dict[str, object] = {
+        "page-size": "A4",
+        "margin-top": "8mm",
+        "margin-right": "8mm",
+        "margin-bottom": "8mm",
+        "margin-left": "8mm",
+        "disable-smart-shrinking": None,
+        "disable-javascript": None,
+        "disable-external-links": None,
+        "load-error-handling": "abort",
+        "load-media-error-handling": "abort",
+        "encoding": "UTF-8",
+        "no-outline": None,
+    }
+    if report_css or report_banner:
+        pdf_options["enable-local-file-access"] = None
+    return pdf_options
 
 
 def main() -> None:
@@ -100,10 +121,6 @@ def main() -> None:
         # '4×50公尺混合式接力', '4×50公尺自由式接力', '4×100公尺混合式接力', '4×100公尺自由式接力'
     ]
 
-# =============================================================================
-# REPORT GENERATION LOOP
-# =============================================================================
-
     report_keys = [args.report_key] if args.report_key else list(report_configs.keys())
     for rg in report_keys:
         if rg not in report_configs:
@@ -115,67 +132,49 @@ def main() -> None:
             print(f"Skipping report generation for {rg}.")
             continue
 
-    # Meet data sources - multiple meet CSV files
         csv_files = config["lookup_csv"] if config.get("lookup_csv", False) else None
-
-    # Combine all competition data into single DataFrame
         df_list = [pd.read_csv(f) for f in csv_files]
         df = pd.concat(df_list, ignore_index=True)
 
-    # =============================================================================
-    # DISPLAY ORDER CONFIGURATION
-    # =============================================================================
-
-    # Report directory for saving generated reports
         report_dir = config.get("report_dir", None)
-
-    # Team name for filtering (單位名稱)
         report_meet = config.get("report_tour", "")
         report_team = config.get("report_team", [])
 
-    # Meet chronological order (賽事)
-        meet_history = config.get("tour_history", [])
+        meet_history = list(config.get("tour_history", []))
         meet_history.append(report_meet)
 
-    # Load swimmer names for batch processing
         swimmers = df_extract_unique_names(df, [report_meet], report_team)
-    # swimmers = ["範例選手"]
 
-    # =============================================================================
-    # Prepare report template
-    # =============================================================================
-
-        template_path = config.get("report_html")
+        template_path = validate_local_asset_path(config.get("report_html"), field_name="report_html")
         with open(template_path, "r", encoding="utf-8") as f:
             html_template = f.read()
 
-    # Parse template and inject swimmer's performance data
         soup = BeautifulSoup(html_template, "html.parser")
 
-    # Replace css path for id='stylesheet'
+        report_css = config.get("report_css")
         link_tag = soup.find("link", id="stylesheet")
         if link_tag:
-            link_tag["href"] = config.get("report_css")
+            if report_css:
+                css_path = validate_local_asset_path(report_css, field_name="report_css")
+                link_tag["href"] = str(css_path)
         else:
             print('Error: No link with id="stylesheet" found in template.')
 
-    # Replace banner image path for id='banner'
+        report_banner = config.get("report_banner")
         img_tag = soup.find("img", id="banner")
         if img_tag:
-            img_tag["src"] = config.get("report_banner")
+            if report_banner:
+                banner_path = validate_local_asset_path(report_banner, field_name="report_banner")
+                img_tag["src"] = str(banner_path)
         else:
             print('Error: No img with id="banner" found in template.')
 
-    # Generate individual reports for each swimmer
         for name in swimmers:
-
-        # Create performance data table for current swimmer
             pivot_df = group_data_by_items_events(df, name, order_items, meet_history)
+            html_table = pivot_df.reset_index().to_html(
+                index=False, index_names=False, na_rep="", border=0, escape=True
+            )
 
-        # Convert DataFrame to HTML table for embedding
-            html_table = pivot_df.reset_index().to_html(index=False, index_names=False, na_rep="", border=0)
-
-        # Replace placeholder table with swimmer's actual data
             table_soup = BeautifulSoup(html_table, "html.parser")
             report_table = soup.find("table", id="dataframe")
             if report_table:
@@ -185,32 +184,19 @@ def main() -> None:
             else:
                 print('Error: No table with id="dataframe" found in template.')
 
-        # Replace title image path for id='title'
             report_title = soup.find("h1", id="report_title")
             if report_title:
                 report_title.string = f"個人成績報告 - {name}"
             else:
                 print('Error: No h1 with id="report_title" found in template.')
 
-        # Generate final HTML output
             html_output = str(soup)
 
             if report_dir:
                 out_pdf = safe_output_path(report_dir, f"{name}.pdf", fallback="swimmer.pdf", strip_dirs=True)
                 print(f"Generating personal report to {out_pdf}")
                 os.makedirs(report_dir, exist_ok=True)
-                pdf_options = {
-                    "page-size": "A4",
-                    "margin-top": "8mm",
-                    "margin-right": "8mm",
-                    "margin-bottom": "8mm",
-                    "margin-left": "8mm",
-                    "disable-smart-shrinking": None,
-                    "encoding": "UTF-8",
-                    "no-outline": None,
-                }
-                if config.get("report_css") or config.get("report_banner"):
-                    pdf_options["enable-local-file-access"] = None
+                pdf_options = build_pdf_options(report_css=report_css, report_banner=report_banner)
                 pdfkit.from_string(
                     html_output,
                     str(out_pdf),

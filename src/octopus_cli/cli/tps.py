@@ -15,7 +15,8 @@ from octopus_cli.crawler.tp_sport_api import (
     tpsport_results_to_standard_schema,
     tpsport_soup_parse_tournament_events_table
 )
-from octopus_cli.tool.path_safety import sanitize_filename
+from octopus_cli.tool.path_safety import safe_output_path, sanitize_filename
+from octopus_cli.tool.schema import safe_to_csv
 
 app = typer.Typer()
 console = Console()
@@ -51,10 +52,6 @@ def list_resources(
         html_content = html_file.read_text(encoding="utf-8", errors="ignore")
         soup = BeautifulSoup(html_content, "lxml")
         
-        # We need base_url for creating absolute URLs, but in offline mode 
-        # we might just use empty or a dummy one if not critical. 
-        # tpsport_soup_parse_tournament_events_table needs base_url.
-        # We can infer it or pass a dummy.
         df = tpsport_soup_parse_tournament_events_table(soup, base_url="https://sport-tp.utk.com.tw")
         
         base_name = name or html_file.stem
@@ -62,8 +59,8 @@ def list_resources(
         
         if output_dir:
             output_dir.mkdir(parents=True, exist_ok=True)
-            out_path = output_dir / f"{safe_name}.html.csv"
-            df.to_csv(out_path, index=False, sep="\t")
+            out_path = safe_output_path(output_dir, f"{safe_name}.html.csv", fallback="tps_output.html.csv")
+            safe_to_csv(df, out_path, index=False, sep="\t")
             rprint(f"[green]Wrote:[/green] {out_path}")
             
         _print_events_table(df)
@@ -176,12 +173,12 @@ def _process_competition(
             safe_name += f"_date_{_safe_filename(game_date)}"
 
         if write_html:
-            html_path = output_dir / f"{safe_name}.html"
+            html_path = safe_output_path(output_dir, f"{safe_name}.html", fallback="tps_output.html")
             html_path.write_text(html, encoding="utf-8")
             rprint(f"  Saved HTML: {html_path}")
 
-        csv_path = output_dir / f"{safe_name}.html.csv"
-        df_out.to_csv(csv_path, index=False, sep="\t")
+        csv_path = safe_output_path(output_dir, f"{safe_name}.html.csv", fallback="tps_output.html.csv")
+        safe_to_csv(df_out, csv_path, index=False, sep="\t")
         rprint(f"  Saved TSV: {csv_path}")
 
     _print_events_table(df_out)
@@ -329,14 +326,14 @@ def get_results(
         safe_name = _safe_filename(tournament_name)
         
         # Raw CSV
-        raw_output_file = output_dir / f"{safe_name}.raw.csv"
-        raw_df.to_csv(raw_output_file, index=False, encoding="utf-8-sig")
+        raw_output_file = safe_output_path(output_dir, f"{safe_name}.raw.csv", fallback="tps_output.raw.csv")
+        safe_to_csv(raw_df, raw_output_file, index=False, encoding="utf-8-sig")
         rprint(f"[green]Saved Raw CSV:[/green] {raw_output_file} ({len(raw_df)} records)")
         
         # Standard CSV
         standard_df = tpsport_results_to_standard_schema(raw_df, tournament_name=tournament_name)
-        standard_output_file = output_dir / f"{safe_name}.csv"
-        standard_df.to_csv(standard_output_file, index=False, encoding="utf-8-sig")
+        standard_output_file = safe_output_path(output_dir, f"{safe_name}.csv", fallback="tps_output.csv")
+        safe_to_csv(standard_df, standard_output_file, index=False, encoding="utf-8-sig")
         rprint(f"[green]Saved Standard CSV:[/green] {standard_output_file}")
     
     # Print preview

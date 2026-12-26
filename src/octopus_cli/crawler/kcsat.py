@@ -32,7 +32,8 @@ from pathlib import Path
 from datetime import datetime
 from .time import convert_time_format, df_standardize_time_record
 from .session_api import SessionAPIHandler
-from octopus_cli.tool.schema import standardize_result_df
+from octopus_cli.tool.path_safety import safe_output_path, sanitize_filename
+from octopus_cli.tool.schema import safe_to_csv, standardize_result_df
 
 
 # Known KCSAT-family endpoints
@@ -127,17 +128,23 @@ class KCSATAPIHandler(SessionAPIHandler):
     Provides methods for fetching competitions, levels, events, and results.
     """
 
-    def __init__(self, base_url: str, cache_dir: Optional[str] = None):
+    def __init__(self, base_url: str, cache_dir: Optional[str] = None, request_delay: float = 0.15):
         """Initialize the KCSAT-family API handler.
 
         Args:
             base_url: Site base URL, e.g. "https://swim8.kcsat.org" or "https://swim.kcsat.org".
             cache_dir: Optional cache directory for storing API responses.
                 If None, caching is disabled.
+            request_delay: Minimum delay in seconds between live HTTP requests.
         """
         normalized_base_url = base_url.rstrip("/")
         init_url = f"{normalized_base_url}/score_search"
-        super().__init__(base_url=normalized_base_url, init_url=init_url, cache_dir=cache_dir)
+        super().__init__(
+            base_url=normalized_base_url,
+            init_url=init_url,
+            cache_dir=cache_dir,
+            request_delay=request_delay,
+        )
 
     def get_competitions(self) -> List[Competition]:
         """
@@ -743,8 +750,9 @@ def download_meet_to_origin(
         verbose: Print progress messages
     """
     # Create meet directory
-    meet_dir_name = f"{meet.name}_{meet.id}".replace("/", "_")
-    meet_dir = output_dir / meet_dir_name
+    safe_meet_name = sanitize_filename(meet.name, fallback="meet", strip_dirs=True)
+    safe_meet_id = sanitize_filename(str(meet.id), fallback="id", strip_dirs=True)
+    meet_dir = safe_output_path(output_dir, f"{safe_meet_name}_{safe_meet_id}", fallback=f"meet_{safe_meet_id}")
     meet_dir.mkdir(parents=True, exist_ok=True)
 
     if verbose:
@@ -761,8 +769,9 @@ def download_meet_to_origin(
         if verbose:
             print(f"  Processing level: {level.name}")
 
-        level_dir_name = f"{level.name}_{level.id}".replace("/", "_")
-        level_dir = meet_dir / level_dir_name
+        safe_level_name = sanitize_filename(level.name, fallback="level", strip_dirs=True)
+        safe_level_id = sanitize_filename(str(level.id), fallback="id", strip_dirs=True)
+        level_dir = safe_output_path(meet_dir, f"{safe_level_name}_{safe_level_id}", fallback=f"level_{safe_level_id}")
         level_dir.mkdir(exist_ok=True)
 
         events = handler.get_events(meet.id, level.id)
@@ -776,8 +785,13 @@ def download_meet_to_origin(
             if verbose:
                 print(f"    Fetching event: {event.name}")
 
-            event_dir_name = f"{event.name}_{event.id}".replace("/", "_")
-            event_dir = level_dir / event_dir_name
+            safe_event_name = sanitize_filename(event.name, fallback="event", strip_dirs=True)
+            safe_event_id = sanitize_filename(str(event.id), fallback="id", strip_dirs=True)
+            event_dir = safe_output_path(
+                level_dir,
+                f"{safe_event_name}_{safe_event_id}",
+                fallback=f"event_{safe_event_id}",
+            )
             event_dir.mkdir(exist_ok=True)
 
             # Check if already exists (optional optimization, but we overwrite for now to be fresh)
@@ -806,7 +820,7 @@ def download_meet_to_origin(
 
             # Save results.csv
             results_csv_path = event_dir / "results.csv"
-            results_df.to_csv(results_csv_path, index=False, encoding="utf-8")
+            safe_to_csv(results_df, results_csv_path, index=False, encoding="utf-8")
 
             # Save metadata.json
             metadata = {

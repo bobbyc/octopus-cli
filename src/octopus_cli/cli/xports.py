@@ -3,7 +3,7 @@ from rich.console import Console
 from rich.table import Table
 from octopus_cli.crawler.xports import XportsCrawler
 from octopus_cli.crawler.time import df_standardize_time_record
-from octopus_cli.tool.schema import standardize_result_df
+from octopus_cli.tool.schema import safe_to_csv, standardize_result_df
 
 app = typer.Typer()
 console = Console()
@@ -44,19 +44,9 @@ def get(
             else:
                 events_output = output + "_events.csv"
                 
-            events_df.to_csv(events_output, index=False, encoding="utf_8_sig")
+            safe_to_csv(events_df, events_output, index=False, encoding="utf_8_sig")
             console.print(f"[bold green]Saved event metadata to {events_output}[/bold green]")
 
-        # Main Output: [名次,歲級,項目,姓名,單位名稱,比賽成績,備註]
-        # Mapping:
-        # rank -> 名次 (Value converted from "第一名" to "1")
-        # age_group -> 歲級
-        # event_name -> 項目 (Renamed from 項次)
-        # swimmer_name -> 姓名
-        # team_name -> 單位名稱
-        # result_time -> 比賽成績
-        # note -> 備註
-        
         col_map = {
             "rank": "名次",
             "age_group": "歲級",
@@ -72,7 +62,7 @@ def get(
             normalize_time=False,
         )
 
-        out_df.to_csv(output, index=False, encoding="utf_8_sig")
+        safe_to_csv(out_df, output, index=False, encoding="utf_8_sig")
         console.print(f"[bold green]Saved results to {output}[/bold green]")
         
     except Exception as e:

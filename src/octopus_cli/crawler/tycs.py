@@ -7,6 +7,7 @@ URL: http://search.taoyuansport.org.tw/{year}/{id}/
 """
 
 from dataclasses import dataclass
+import logging
 from typing import List, Dict, Optional, Tuple
 from bs4 import BeautifulSoup
 import pandas as pd
@@ -15,7 +16,9 @@ import urllib.parse
 from .session_api import SessionAPIHandler
 from .time import df_standardize_time_record
 from octopus_cli.tool.schema import standardize_result_df
+from octopus_cli.tool.url_safety import validate_identifier
 
+logger = logging.getLogger(__name__)
 TYCS_BASE_URL_TEMPLATE = "http://search.taoyuansport.org.tw/{year}/{id}"
 
 @dataclass
@@ -34,17 +37,29 @@ class TycsAPIHandler(SessionAPIHandler):
     API handler for Taoyuan City Sports competition data.
     """
 
-    def __init__(self, year: str = "115", competition_id: str = "1150129mds", cache_dir: Optional[str] = None):
-        self.year = year
-        self.competition_id = competition_id
-        base_url = TYCS_BASE_URL_TEMPLATE.format(year=year, id=competition_id)
+    def __init__(
+        self,
+        year: str = "115",
+        competition_id: str = "1150129mds",
+        cache_dir: Optional[str] = None,
+        request_delay: float = 0.15,
+    ):
+        self.year = validate_identifier(year, pattern=r"\d{1,3}", name="TYCS year")
+        self.competition_id = validate_identifier(
+            competition_id,
+            pattern=r"[A-Za-z0-9_-]+",
+            name="TYCS competition_id",
+        )
+        base_url = TYCS_BASE_URL_TEMPLATE.format(year=self.year, id=self.competition_id)
+        logger.warning("TYCS source uses plaintext HTTP (upstream limitation): %s", base_url)
         # Init URL is the main page
         init_url = f"{base_url}/"
-        super().__init__(base_url=base_url, init_url=init_url, cache_dir=cache_dir)
+        super().__init__(base_url=base_url, init_url=init_url, cache_dir=cache_dir, request_delay=request_delay)
 
     def fetch_html(self, url: str, timeout: int = 30, headers: Optional[Dict[str, str]] = None) -> str:
         """Override to force Big5 encoding."""
         self._ensure_session()
+        self._throttle()
         response = self.session.get(url, timeout=timeout, headers=headers)
         response.raise_for_status()
         response.encoding = 'big5'
@@ -61,7 +76,8 @@ class TycsAPIHandler(SessionAPIHandler):
         """
         Fetch list of events for a specific group.
         """
-        url = f"{self.base_url}/score/scoreformat4.asp?report={group.report_id}"
+        encoded_report = urllib.parse.quote(str(group.report_id), safe="")
+        url = f"{self.base_url}/score/scoreformat4.asp?report={encoded_report}"
         html = self.fetch_html(url)
         return parse_events_from_html(html, group.report_id)
 
@@ -72,15 +88,8 @@ class TycsAPIHandler(SessionAPIHandler):
         # URL for form submission
         url = f"{self.base_url}/score/showscoreformat4.asp"
         
-        # We need to know what Runid to send.
-        # Based on subagent, there is a Runid input.
-        # Let's first fetch the form page again to find default values (e.g. hidden Runid)
-        # Optimization: We already fetched it in get_events. 
-        # But we need to be sure about Runid.
-        # Usually it's "決賽" or similar.
-        # Let's try to fetch the form page again to get the "Runid" value.
-        
-        form_page_url = f"{self.base_url}/score/scoreformat4.asp?report={event.report_id}"
+        encoded_report = urllib.parse.quote(str(event.report_id), safe="")
+        form_page_url = f"{self.base_url}/score/scoreformat4.asp?report={encoded_report}"
         html = self.fetch_html(form_page_url)
         if not html:
             return None
@@ -93,10 +102,6 @@ class TycsAPIHandler(SessionAPIHandler):
             "Sort": "2", # 2 = result
             "Sure": "確定"
         }
-        
-        # Find other inputs (like Runid)
-        # If Runid is a text input, we might need to take its default value.
-        # If it's a select, take the first option or specific one.
         
         # Search for Runid
         run_input = soup.find("input", {"name": "Runid"})
@@ -123,7 +128,8 @@ class TycsAPIHandler(SessionAPIHandler):
         }
         
         try:
-            response = self.session.post(url, data=byte_payload, headers=headers)
+            self._throttle()
+            response = self.session.post(url, data=byte_payload, headers=headers, timeout=30)
             response.raise_for_status()
             # Encoding check
             response.encoding = 'big5'

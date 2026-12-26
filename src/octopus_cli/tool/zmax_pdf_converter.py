@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from typing import List
 from octopus_cli.crawler.time import df_standardize_time_record
-from octopus_cli.tool.schema import standardize_result_df
+from octopus_cli.tool.schema import safe_to_csv, standardize_result_df
 
 class ZmaxPdfConverter:
     """Converter for ZMAX competition result PDFs."""
@@ -134,4 +134,4 @@ class ZmaxPdfConverter:
     def to_csv(self, output_path: Path):
         """Save extracted data to CSV."""
         df = self.extract()
-        df.to_csv(output_path, index=False, encoding="utf-8")
+        safe_to_csv(df, output_path, index=False, encoding="utf-8")

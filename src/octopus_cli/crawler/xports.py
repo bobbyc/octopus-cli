@@ -7,6 +7,8 @@ import pandas as pd
 from io import StringIO
 from dataclasses import dataclass
 
+from octopus_cli.tool.url_safety import validate_identifier
+
 logger = logging.getLogger(__name__)
 
 @dataclass
@@ -31,8 +33,13 @@ class XportsCrawler:
     # A more robust regex might be needed or parsing the JSON data structure directly if possible.
     # For now, we'll try a regex that captures the array elements in bootstrapData.
     
-    def __init__(self, spreadsheet_id: str):
-        self.spreadsheet_id = spreadsheet_id
+    def __init__(self, spreadsheet_id: str, timeout: int = 30):
+        self.spreadsheet_id = validate_identifier(
+            spreadsheet_id,
+            pattern=r"[A-Za-z0-9_-]+",
+            name="spreadsheet_id",
+        )
+        self.timeout = timeout
         self.session = requests.Session()
         self.session.headers.update({
             "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Safari/537.36"
@@ -46,7 +53,7 @@ class XportsCrawler:
         url = self.BASE_URL.format(spreadsheet_id=self.spreadsheet_id)
         logger.info(f"Fetching Google Sheet metadata from {url}")
         
-        response = self.session.get(url)
+        response = self.session.get(url, timeout=self.timeout)
         response.raise_for_status()
         html = response.text
 
@@ -55,48 +62,6 @@ class XportsCrawler:
         # We look for the JSON object that holds the sheet names and IDs
         
         sheets = []
-        
-        # Regex to find the list of sheets. 
-        # Pattern looks for "name":"SheetName" ... "gid":"123" inside the large JSON blob.
-        # However, the structure is deeply nested JSON.
-        # A simpler approach that often works is finding all occurrences of the sheet definition pattern.
-        # Pattern: [null,null,"gid_string",... "Sheet Name"] or similar variations.
-        
-        # Let's try to extract valid GIDs and Names using a broad search if strict JSON parsing is hard.
-        # Actually, simpler: grep for all `gid":"(\d+)"` and `name":"([^"]+)"` is risky because they might not align.
-        
-        # Better approach: The bootstrap data usually contains `[id, name, ...]` tuples.
-        # Let's try to find the `bootstrapData` var and parse it partially or use regex on the specific substring.
-        
-        # Regex for `name: "SheetName"` and `gid: "123"`
-        # The data usually looks like: {..."name":"25蝶式"..."gid":"1626359367"...}
-        
-        # Let's find all matches of the pattern that defines a sheet.
-        # Usually: params: [..., gid, ..., "name"]
-        
-        # Let's try a robust regex for the "structure" of a sheet definition in the giant list.
-        # searching for substring: `[null,null,"<gid>",...` isn't stable.
-        
-        # Let's try finding all occurrences of proper JSON keys.
-        # We will use regex to find pairs.
-        
-        # Heuristic: Find all blocks that look like sheet definitions. 
-        # They usually appear in a specific list. 
-        # Let's try to just get all matches of `gid` and `name` assuming they are in order.
-        # NOTE: This effectively relies on the order in the HTML response.
-        
-        # Alternative: use `pandas` to just read the HTML if it supports GSheet parsing? No, only read_html for distinct tables.
-        
-        # Let's use the standard regex used in many scrapers:
-        # matches `["name",...,"gid"]` or `["name",...,gid]`
-        # Valid GID is an integer (as string or number).
-        
-        # Let's iterate over specific regex matches.
-        # We will look for sequences.
-        
-        # Strategy:
-        # The bootstrap data often contains lists like [index, flag, "GID_AS_STRING"] and [index, flag, "SHEET_NAME"].
-        # We will extract both maps and join them by index.
         
         # Strategy:
         # 1. Extract Sheet Names from UI elements (docs-sheet-tab-caption). These appear in display order.
@@ -126,8 +91,6 @@ class XportsCrawler:
                  sheets.append({'name': name, 'gid': gid})
         else:
             logger.warning(f"Mismatch in sheet count: Names={len(ui_name_matches)}, GIDs={len(ordered_gids)}. Fallback to partial or alignment.")
-            # If mismatch, try to zip as much as possible or fallback to index map? 
-            # Usually safe to zip up to min length
             for name, gid in zip(ui_name_matches, ordered_gids):
                  sheets.append({'name': name, 'gid': gid})
 
@@ -139,8 +102,9 @@ class XportsCrawler:
 
     def download_csv(self, gid: str) -> str:
         """Downloads the CSV content for a specific GID."""
-        url = self.EXPORT_URL.format(spreadsheet_id=self.spreadsheet_id, gid=gid)
-        response = self.session.get(url)
+        safe_gid = validate_identifier(gid, pattern=r"\d+", name="gid")
+        url = self.EXPORT_URL.format(spreadsheet_id=self.spreadsheet_id, gid=safe_gid)
+        response = self.session.get(url, timeout=self.timeout)
         response.raise_for_status()
         return response.content.decode('utf-8')
 

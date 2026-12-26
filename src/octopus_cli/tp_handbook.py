@@ -15,6 +15,7 @@ sys.path.insert(0, parent_dir)
 
 from octopus_cli.crawler.time import df_standardize_time_record
 from octopus_cli.crawler.tp import tp_handbook_parse_event_title
+from octopus_cli.tool.schema import safe_to_csv
 
 
 def str_time_round_down_with_offset(time_str, offset=0, round_down=0):
@@ -108,7 +109,7 @@ def tp_handbook_team(df_merge, team_name, output_csv_path):
     df_team = df_merge[df_merge["單位名稱"] == team_name]
     df_team = df_team[["項次", "歲級", "項目", "分組", "水道", "姓名", "比賽時間"]]
 
-    df_team.to_csv(output_csv_path, index=False)
+    safe_to_csv(df_team, output_csv_path, index=False)
 
 
 # add main function
@@ -141,4 +142,4 @@ if __name__ == "__main__":
         tp_handbook_team(df_merge, sys.argv[2], f"{csv_name}.team.csv")
 
     # output to csv
-    df_merge.to_csv(csv_merged, index=False)
+    safe_to_csv(df_merge, csv_merged, index=False)

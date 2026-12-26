@@ -12,6 +12,7 @@ from octopus_cli.crawler.tsa import (
     Event,
 )
 from octopus_cli.tool.path_safety import safe_output_path, sanitize_filename
+from octopus_cli.tool.schema import safe_to_csv
 
 app = typer.Typer(help="TSA crawler commands")
 console = Console()
@@ -159,7 +160,7 @@ def get_results(
             combined_df = pd.concat(all_results, ignore_index=True)
             safe_name = sanitize_filename(comp.name.replace("/", "-").replace(" ", ""), fallback=f"tsa_{comp.id}")
             output_file = str(safe_output_path(output_dir, f"{safe_name}.csv", fallback=f"tsa_{comp.id}.csv"))
-            combined_df.to_csv(output_file, index=False, encoding="utf-8")
+            safe_to_csv(combined_df, output_file, index=False, encoding="utf-8")
             console.print(f"[green]Saved {len(combined_df)} results to: {output_file}[/green]")
 
         except Exception as e:

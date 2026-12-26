@@ -6,6 +6,18 @@ from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 from io import StringIO
 
+from octopus_cli.tool.url_safety import validate_url
+
+CTSA_ALLOWED_HOSTS = ("ctsa.utk.com.tw",)
+
+
+def _safe_ctsa_urljoin(base_url: str, href: str) -> str:
+    full_url = urljoin(base_url, href)
+    try:
+        return validate_url(full_url, allowed_hosts=CTSA_ALLOWED_HOSTS, allowed_schemes=("https",))
+    except ValueError:
+        return ""
+
 
 def ctsa_parse_meet_program(content):
     # Parse the second table into a DataFrame
@@ -82,9 +94,9 @@ def ctsa_soup_get_meet_link(soup: BeautifulSoup, base_url: str = "https://ctsa.u
         game_system_link = soup.find("a", string="賽事系統")
         if game_system_link and game_system_link.get("href"):
             href = game_system_link.get("href")
-            # Convert relative URL to absolute URL
-            full_url = urljoin(base_url, href)
-            return full_url
+            # Convert relative URL to absolute URL and enforce CTSA origin
+            full_url = _safe_ctsa_urljoin(base_url, href)
+            return full_url or None
         else:
             return None
 
@@ -235,12 +247,12 @@ def ctsa_soup_parse_meet_events_table(soup, table_id="ctl00_ContentPlaceHolder1_
         # put hrefs[0] to column "競賽項目url" and index i-1 in df
         loc = i - 1
         if href_event:
-            df.loc[loc, "競賽項目url"] = urljoin(meet_link, href_event)
+            df.loc[loc, "競賽項目url"] = _safe_ctsa_urljoin(meet_link, href_event)
         df.loc[loc, "rsid"] = rsid or ""
 
         # report
         if href_report:
-            df.loc[loc, "成績報告"] = urljoin(meet_link, href_report)
+            df.loc[loc, "成績報告"] = _safe_ctsa_urljoin(meet_link, href_report)
         else:
             df.loc[loc, "成績報告"] = ""
 

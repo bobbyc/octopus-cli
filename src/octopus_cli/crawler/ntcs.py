@@ -14,6 +14,7 @@ import urllib.parse
 from .session_api import SessionAPIHandler
 from .time import df_standardize_time_record
 from octopus_cli.tool.schema import standardize_result_df
+from octopus_cli.tool.url_safety import validate_identifier
 
 # Base URL template for New Taipei City Sports sites
 # Note: The year often changes in the URL path, e.g., stutea114
@@ -48,19 +49,20 @@ class NTCSAPIHandler(SessionAPIHandler):
     API handler for New Taipei City Sports competition data.
     """
 
-    def __init__(self, year: str = "114", cache_dir: Optional[str] = None):
+    def __init__(self, year: str = "114", cache_dir: Optional[str] = None, request_delay: float = 0.15):
         """
         Initialize the NTCS API handler.
 
         Args:
             year: Competition year (e.g., "114") used in URL.
             cache_dir: Optional cache directory.
+            request_delay: Minimum delay in seconds between live HTTP requests.
         """
-        self.year = year
-        base_url = NTCS_BASE_URL_TEMPLATE.format(year=year)
+        self.year = validate_identifier(year, pattern=r"\d{1,3}", name="NTCS year")
+        base_url = NTCS_BASE_URL_TEMPLATE.format(year=self.year)
         # Init URL isn't strictly necessary for session here but good practice
         init_url = f"{base_url}/CMprocess.php"
-        super().__init__(base_url=base_url, init_url=init_url, cache_dir=cache_dir)
+        super().__init__(base_url=base_url, init_url=init_url, cache_dir=cache_dir, request_delay=request_delay)
 
     def validate(self) -> bool:
         """

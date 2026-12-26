@@ -5,6 +5,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
+from urllib.parse import quote
 
 import pandas as pd
 from bs4 import BeautifulSoup
@@ -12,8 +13,9 @@ import requests
 
 from .session_api import SessionAPIHandler
 from .ctsa_report_page import CTSAReportScorePage
-from octopus_cli.tool.path_safety import sanitize_filename
+from octopus_cli.tool.path_safety import safe_output_path, sanitize_filename
 from octopus_cli.tool.schema import STANDARD_RESULT_COLUMNS, standardize_result_df
+from octopus_cli.tool.url_safety import validate_url
 from .ctsa import (
     ctsa_soup_parse_game_data_form,
     ctsa_soup_parse_meet_events_table,
@@ -45,6 +47,12 @@ __all__ = [
 CTSA_CANONICAL_GAME_DATA_URL = "https://ctsa.utk.com.tw/CTSA/public/race/game_data.aspx"
 CTSA_PRACTICE_URL = "https://ctsa.utk.com.tw/CTSA/practice.aspx"
 CTSA_BEST_RECORD_URL = "https://ctsa.utk.com.tw/CTSA/public/race/best_record.aspx"
+CTSA_ALLOWED_HOSTS = ("ctsa.utk.com.tw",)
+DEFAULT_TEAM_INQUIRY_MAX_PAGES = 100
+
+
+def _validate_ctsa_url(url: str) -> str:
+    return validate_url(url, allowed_hosts=CTSA_ALLOWED_HOSTS, allowed_schemes=("https",))
 
 
 def _ctsa_base_prefix(year: Optional[str | int] = None) -> str:
@@ -91,7 +99,8 @@ def ctsa_best_record_url(*, year: Optional[str | int] = None) -> str:
 
 def ctsa_team_inquiry_url(*, activity_id: str, year: Optional[str | int] = None) -> str:
     """Return the CTSA default.aspx team inquiry URL (with optional ROC year prefix)."""
-    return f"{_ctsa_base_prefix(year)}/public/race/default.aspx?Activity_ID={activity_id}"
+    encoded_id = quote(str(activity_id).strip(), safe="")
+    return f"{_ctsa_base_prefix(year)}/public/race/default.aspx?Activity_ID={encoded_id}"
 
 
 def _ctsa_default_headers(*, referer: Optional[str] = None) -> Dict[str, str]:
@@ -149,9 +158,9 @@ class CTSAAPIHandler(SessionAPIHandler):
         request_delay: float = 0.25,
     ):
         inferred_year = year if year is not None else (_extract_year_from_ctsa_url(game_data_url) if game_data_url else None)
-        resolved_game_data_url = game_data_url or ctsa_game_data_url(year=inferred_year)
-        resolved_practice_url = practice_url or ctsa_practice_url(year=inferred_year)
-        resolved_best_record_url = best_record_url or ctsa_best_record_url(year=inferred_year)
+        resolved_game_data_url = _validate_ctsa_url(game_data_url or ctsa_game_data_url(year=inferred_year))
+        resolved_practice_url = _validate_ctsa_url(practice_url or ctsa_practice_url(year=inferred_year))
+        resolved_best_record_url = _validate_ctsa_url(best_record_url or ctsa_best_record_url(year=inferred_year))
 
         # Keep cache_dir=None on SessionAPIHandler so CTSAAPIHandler does not
         # write duplicate URL-named cache files alongside fixture-named caches.
@@ -176,18 +185,18 @@ class CTSAAPIHandler(SessionAPIHandler):
     def _read_fixture_html(self, fixture_name: str) -> Optional[str]:
         if not self.fixture_dir:
             return None
-        return self._read_text_file(self.fixture_dir / fixture_name)
+        return self._read_text_file(safe_output_path(self.fixture_dir, fixture_name, fallback="fixture.html"))
 
     def _read_cache_html(self, cache_name: str) -> Optional[str]:
         if not self._cache_path:
             return None
-        return self._read_text_file(self._cache_path / cache_name)
+        return self._read_text_file(safe_output_path(self._cache_path, cache_name, fallback="cache.html"))
 
     def _write_cache_html(self, cache_name: str, html: str) -> None:
         if not self._cache_path:
             return
         self._cache_path.mkdir(parents=True, exist_ok=True)
-        (self._cache_path / cache_name).write_text(html, encoding="utf-8")
+        safe_output_path(self._cache_path, cache_name, fallback="cache.html").write_text(html, encoding="utf-8")
 
     def _fetch_html_fixture_or_network(
         self,
@@ -206,16 +215,14 @@ class CTSAAPIHandler(SessionAPIHandler):
         if cache_html is not None:
             return cache_html
 
-        if self._has_made_live_request and self.request_delay > 0:
-            time.sleep(self.request_delay)
-        self._has_made_live_request = True
+        safe_url = _validate_ctsa_url(url)
 
         if method.upper() == "POST":
             if form_data is None:
                 raise ValueError("POST requires form_data")
-            html = self.post_form_html(url, data=form_data, headers=headers)
+            html = self.post_form_html(safe_url, data=form_data, headers=headers)
         else:
-            html = self.fetch_html(url, headers=headers)
+            html = self.fetch_html(safe_url, headers=headers)
 
         self._write_cache_html(fixture_name, html)
         return html
@@ -248,10 +255,11 @@ class CTSAAPIHandler(SessionAPIHandler):
         form_data = base_form_data.copy()
         form_data["ctl00$ContentPlaceHolder1$DD_Activity_ID"] = str(meet_id)
         form_data["__SCROLLPOSITIONY"] = "1"
+        safe_meet_id = sanitize_filename(str(meet_id), fallback="meet", strip_dirs=True)
 
         return self._fetch_html_fixture_or_network(
             url=self.game_data_url,
-            fixture_name=f"game_data_activity_{meet_id}.html",
+            fixture_name=f"game_data_activity_{safe_meet_id}.html",
             method="POST",
             form_data=form_data,
             headers=_ctsa_default_headers(referer=self.game_data_url),
@@ -264,13 +272,14 @@ class CTSAAPIHandler(SessionAPIHandler):
 
     def fetch_report_score_page(self, report_url: str) -> CTSAReportScorePage:
         """Fetch and parse a CTSA Report_Score page, returning the parser instance."""
-        report_id = _extract_report_score_id(report_url)
+        safe_report_url = _validate_ctsa_url(report_url)
+        report_id = _extract_report_score_id(safe_report_url)
         fixture_name = f"report_score_id_{report_id}.html" if report_id else "report_score_unknown.html"
 
         # Report pages are the most likely to return 403 unless we provide a
         # browser-like UA and a plausible referer.
         html = self._fetch_html_fixture_or_network(
-            url=report_url,
+            url=safe_report_url,
             fixture_name=fixture_name,
             method="GET",
             headers=_ctsa_default_headers(referer=self.game_data_url),
@@ -334,18 +343,21 @@ class CTSAAPIHandler(SessionAPIHandler):
             
             try:
                 # The response is HTML containing window.open(...)
+                self._throttle()
                 resp = self.session.post(
                     self.practice_url,
                     data=current_payload,
                     headers=_ctsa_default_headers(referer=self.practice_url),
+                    timeout=30,
                 )
+                resp.raise_for_status()
                 
                 # Extract URL from window.open('...')
                 # Pattern: window.open('public/rbook/RBook_CTSA_2.aspx?id=0B&Activity_ID=166','',',,,,,,,')
                 match = re.search(r"window\.open\('([^']+)'", resp.text)
                 if match:
                     relative_url = match.group(1)
-                    full_url = requests.compat.urljoin(self.practice_url, relative_url)
+                    full_url = _validate_ctsa_url(requests.compat.urljoin(self.practice_url, relative_url))
                     links[btn_name] = full_url
                     print(f"  Found: {full_url}")
                 else:
@@ -356,7 +368,7 @@ class CTSAAPIHandler(SessionAPIHandler):
                 
         # Save to text file
         filename = f"{safe_meet_name}_program.txt"
-        out_path = output_dir / filename
+        out_path = safe_output_path(output_dir, filename, fallback="ctsa_program.txt")
         
         with open(out_path, "w", encoding="utf-8") as f:
             for name, url in links.items():
@@ -462,9 +474,10 @@ class CTSAAPIHandler(SessionAPIHandler):
 
     def get_team_inquiry_viewstate(self, activity_id: str) -> dict:
         url = ctsa_team_inquiry_url(activity_id=activity_id, year=self.year)
+        safe_activity_id = sanitize_filename(str(activity_id), fallback="activity", strip_dirs=True)
         html = self._fetch_html_fixture_or_network(
             url=url,
-            fixture_name=f"team_inquiry_{activity_id}_initial.html",
+            fixture_name=f"team_inquiry_{safe_activity_id}_initial.html",
             method="GET",
             headers=_ctsa_default_headers(referer=self.game_data_url),
         )
@@ -476,7 +489,19 @@ class CTSAAPIHandler(SessionAPIHandler):
             "url": url
         }
 
-    def post_team_inquiry_results(self, url: str, form_data: dict, max_pages: Optional[int] = None) -> pd.DataFrame:
+    def post_team_inquiry_results(
+        self,
+        url: str,
+        form_data: dict,
+        max_pages: Optional[int] = DEFAULT_TEAM_INQUIRY_MAX_PAGES,
+    ) -> pd.DataFrame:
+        current_url = _validate_ctsa_url(url)
+        effective_max_pages = (
+            max_pages
+            if max_pages is not None and max_pages > 0
+            else DEFAULT_TEAM_INQUIRY_MAX_PAGES
+        )
+
         payload = form_data.copy()
         payload["__EVENTTARGET"] = ""
         payload["__EVENTARGUMENT"] = ""
@@ -495,11 +520,11 @@ class CTSAAPIHandler(SessionAPIHandler):
             
             while True:
                 post_html = self._fetch_html_fixture_or_network(
-                    url=url,
+                    url=current_url,
                     fixture_name=f"team_inquiry_search_p{current_page}.html",
                     method="POST",
                     form_data=payload,
-                    headers=_ctsa_default_headers(referer=url),
+                    headers=_ctsa_default_headers(referer=current_url),
                 )
                 soup = BeautifulSoup(post_html, "lxml")
                 df = ctsa_soup_parse_team_inquiry_table(soup)
@@ -508,7 +533,7 @@ class CTSAAPIHandler(SessionAPIHandler):
                     break
                 all_dfs.append(df)
                 
-                if max_pages and current_page >= max_pages:
+                if current_page >= effective_max_pages:
                     break
                 
                 # Check for next page
@@ -536,11 +561,11 @@ class CTSAAPIHandler(SessionAPIHandler):
                 if "ctl00$ContentPlaceHolder1$Btn_Search" in payload:
                     del payload["ctl00$ContentPlaceHolder1$Btn_Search"]
                     
-                # Update URL from form action to ensure subsequent queries are routed correctly
+                # Update URL from form action while enforcing CTSA origin allowlist
                 form = soup.find('form')
                 if form and form.get('action'):
-                    import requests
-                    url = requests.compat.urljoin(url, form.get('action'))
+                    candidate_url = requests.compat.urljoin(current_url, form.get('action'))
+                    current_url = _validate_ctsa_url(candidate_url)
                     
                 current_page += 1
 
@@ -606,8 +631,9 @@ def download_meet_to_origin(
     meet = next((t for t in meets if t.id == meet_id), None)
     meet_name = meet.name if meet else f"Meet_{meet_id}"
     
-    meet_dir_name = f"{_ctsa_safe_filename(meet_name)}_{meet_id}"
-    meet_dir = output_dir / meet_dir_name
+    safe_meet_id = sanitize_filename(str(meet_id), fallback="meet", strip_dirs=True)
+    meet_dir_name = f"{_ctsa_safe_filename(meet_name)}_{safe_meet_id}"
+    meet_dir = safe_output_path(output_dir, meet_dir_name, fallback=f"meet_{safe_meet_id}")
     meet_dir.mkdir(parents=True, exist_ok=True)
     
     if verbose:
@@ -636,13 +662,14 @@ def download_meet_to_origin(
             # Extract metadata
             level_name = report.metadata.age_level or "Unknown"
             evt_name = report.metadata.event_name or f"Event_{eid}"
+            safe_eid = sanitize_filename(eid, fallback="event", strip_dirs=True)
             
             # Hierarchy: Meet -> Level -> Event
-            level_dir = meet_dir / _ctsa_safe_filename(level_name)
+            level_dir = safe_output_path(meet_dir, level_name, fallback="Unknown", strip_dirs=True)
             level_dir.mkdir(exist_ok=True)
             
-            event_dir_name = f"{_ctsa_safe_filename(evt_name)}_{eid}"
-            event_dir = level_dir / event_dir_name
+            event_dir_name = f"{_ctsa_safe_filename(evt_name)}_{safe_eid}"
+            event_dir = safe_output_path(level_dir, event_dir_name, fallback=f"Event_{safe_eid}", strip_dirs=True)
             event_dir.mkdir(exist_ok=True)
             
             # Save files

@@ -12,7 +12,9 @@ from bs4 import BeautifulSoup
 
 from .session_api import SessionAPIHandler
 from .tp_sport_report_score_page import TPSportReportScorePage
+from octopus_cli.tool.path_safety import safe_output_path
 from octopus_cli.tool.schema import STANDARD_RESULT_COLUMNS, standardize_result_df
+from octopus_cli.tool.url_safety import validate_url
 
 
 __all__ = [
@@ -27,6 +29,19 @@ __all__ = [
 
 
 TP_SPORT_CANONICAL_GAME_DATA_URL = "https://sport-tp.utk.com.tw/public/race/game_data.aspx"
+TP_SPORT_ALLOWED_HOSTS = ("sport-tp.utk.com.tw",)
+
+
+def _validate_tpsport_url(url: str) -> str:
+    return validate_url(url, allowed_hosts=TP_SPORT_ALLOWED_HOSTS, allowed_schemes=("https",))
+
+
+def _safe_tpsport_urljoin(base_url: str, href: str) -> str:
+    full_url = urljoin(base_url, href)
+    try:
+        return _validate_tpsport_url(full_url)
+    except ValueError:
+        return ""
 
 
 def tpsport_game_data_url(*, year: Optional[str | int] = None) -> str:
@@ -196,11 +211,11 @@ def tpsport_soup_parse_tournament_events_table(soup: BeautifulSoup, *, base_url:
 
         loc = i - 1
         if href_event:
-            df.loc[loc, "競賽項目url"] = urljoin(base_url, href_event)
+            df.loc[loc, "競賽項目url"] = _safe_tpsport_urljoin(base_url, href_event)
         if href_handbook:
-            df.loc[loc, "檢錄單"] = urljoin(base_url, href_handbook)
+            df.loc[loc, "檢錄單"] = _safe_tpsport_urljoin(base_url, href_handbook)
         if href_report:
-            df.loc[loc, "成績報告"] = urljoin(base_url, href_report)
+            df.loc[loc, "成績報告"] = _safe_tpsport_urljoin(base_url, href_report)
 
     return df
 
@@ -214,9 +229,16 @@ class TPSportAPIHandler(SessionAPIHandler):
         game_data_url: str = tpsport_game_data_url(year=None),
         cache_dir: Optional[str] = None,
         fixture_dir: Optional[str] = None,
+        request_delay: float = 0.2,
     ):
-        super().__init__(base_url="https://sport-tp.utk.com.tw", init_url=game_data_url, cache_dir=cache_dir)
-        self.game_data_url = game_data_url
+        safe_game_data_url = _validate_tpsport_url(game_data_url)
+        super().__init__(
+            base_url="https://sport-tp.utk.com.tw",
+            init_url=safe_game_data_url,
+            cache_dir=None,
+            request_delay=request_delay,
+        )
+        self.game_data_url = safe_game_data_url
         self.fixture_dir = Path(fixture_dir) if fixture_dir else None
         self._cache_path = Path(cache_dir) if cache_dir else None
 
@@ -230,18 +252,18 @@ class TPSportAPIHandler(SessionAPIHandler):
     def _read_fixture_html(self, fixture_name: str) -> Optional[str]:
         if not self.fixture_dir:
             return None
-        return self._read_text_file(self.fixture_dir / fixture_name)
+        return self._read_text_file(safe_output_path(self.fixture_dir, fixture_name, fallback="fixture.html"))
 
     def _read_cache_html(self, cache_name: str) -> Optional[str]:
         if not self._cache_path:
             return None
-        return self._read_text_file(self._cache_path / cache_name)
+        return self._read_text_file(safe_output_path(self._cache_path, cache_name, fallback="cache.html"))
 
     def _write_cache_html(self, cache_name: str, html: str) -> None:
         if not self._cache_path:
             return
         self._cache_path.mkdir(parents=True, exist_ok=True)
-        (self._cache_path / cache_name).write_text(html, encoding="utf-8")
+        safe_output_path(self._cache_path, cache_name, fallback="cache.html").write_text(html, encoding="utf-8")
 
     def _fetch_html_fixture_or_network(
         self,
@@ -260,12 +282,14 @@ class TPSportAPIHandler(SessionAPIHandler):
         if cache_html is not None:
             return cache_html
 
+        safe_url = _validate_tpsport_url(url)
+
         if method.upper() == "POST":
             if form_data is None:
                 raise ValueError("POST requires form_data")
-            html = self.post_form_html(url, data=form_data, headers=headers)
+            html = self.post_form_html(safe_url, data=form_data, headers=headers)
         else:
-            html = self.fetch_html(url, headers=headers)
+            html = self.fetch_html(safe_url, headers=headers)
 
         self._write_cache_html(fixture_name, html)
         return html
@@ -354,11 +378,12 @@ class TPSportAPIHandler(SessionAPIHandler):
         return tpsport_soup_parse_tournament_events_table(soup, base_url=self.game_data_url)
 
     def fetch_report_score_page(self, report_url: str) -> TPSportReportScorePage:
-        report_id = _extract_report_score_id(report_url)
+        safe_report_url = _validate_tpsport_url(report_url)
+        report_id = _extract_report_score_id(safe_report_url)
         fixture_name = f"report_score_id_{report_id}.html" if report_id else "report_score_unknown.html"
 
         html = self._fetch_html_fixture_or_network(
-            url=report_url,
+            url=safe_report_url,
             fixture_name=fixture_name,
             method="GET",
             headers=_tpsport_default_headers(referer=self.game_data_url),

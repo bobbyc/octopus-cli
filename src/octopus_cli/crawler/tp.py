@@ -11,6 +11,7 @@ import pandas as pd
 
 from .session_api import SessionAPIHandler
 from .time import convert_time_format, df_standardize_time_record
+from octopus_cli.tool.path_safety import safe_output_path
 from octopus_cli.tool.schema import STANDARD_RESULT_COLUMNS, standardize_result_df
 
 
@@ -112,7 +113,7 @@ class TPBaseAPIHandler(SessionAPIHandler):
     def _read_fixture_json(self, filename: str) -> Optional[Any]:
         if not self.fixture_dir:
             return None
-        path = self.fixture_dir / filename
+        path = safe_output_path(self.fixture_dir, filename, fallback="fixture.json")
         if not path.exists():
             return None
         return json.loads(path.read_text(encoding="utf-8"))

@@ -14,6 +14,7 @@ from octopus_cli.crawler.tp import (
     tp_convert_to_standard_schema,
 )
 from octopus_cli.tool.path_safety import safe_output_path
+from octopus_cli.tool.schema import safe_to_csv
 
 app = typer.Typer(help="TP Education Sport (ESport) commands")
 console = Console()
@@ -123,7 +124,7 @@ def get_results(
 
     combined_df = pd.concat(all_results, ignore_index=True)
     out_path = safe_output_path(output_dir, f"{comp.name}.csv", fallback="tpes_results.csv")
-    combined_df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    safe_to_csv(combined_df, out_path, index=False, encoding="utf-8-sig")
     console.print(f"[green]Saved {len(combined_df)} records to {out_path}[/green]")
 
 
@@ -168,5 +169,5 @@ def get_history(
 
     combined_df = pd.concat(tables, ignore_index=True)
     out_path = safe_output_path(output_dir, f"{comp.name}_history.csv", fallback="tpes_history.csv")
-    combined_df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    safe_to_csv(combined_df, out_path, index=False, encoding="utf-8-sig")
     console.print(f"[green]Saved {len(combined_df)} records to {out_path}[/green]")

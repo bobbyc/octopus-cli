@@ -5,6 +5,8 @@ import glob
 import json
 
 from octopus_cli.tool.dataframe import df_merge_from_csv
+from octopus_cli.tool.path_safety import safe_output_path
+from octopus_cli.tool.schema import safe_to_csv
 
 
 def main():
@@ -33,18 +35,25 @@ def main():
     output_path = config.get("output_dir", ".")
     output_prefix = config.get("name", None)
     if output_prefix:
-        output_file = f"{output_path}/{output_prefix}.csv"
-        merged_df.to_csv(output_file, index=False)
+        os.makedirs(output_path, exist_ok=True)
+        output_file = safe_output_path(output_path, f"{output_prefix}.csv", fallback="merged.csv", strip_dirs=True)
+        safe_to_csv(merged_df, output_file, index=False)
     else:
         print("No 'output_prefix' path found in config.json, skipping save.")
 
     # filter "單位名稱" if "team_filter" is specified in config.json
     team_filter = config.get("team_filter", False)
-    if team_filter:
+    if team_filter and output_prefix:
+        os.makedirs(output_path, exist_ok=True)
         for key, filter in team_filter.items():
             filtered_df = merged_df[merged_df["單位名稱"].isin(filter)]
-            output_file = f"{output_path}/{output_prefix}-{key}.csv"
-            filtered_df.to_csv(output_file, index=False)
+            output_file = safe_output_path(
+                output_path,
+                f"{output_prefix}-{key}.csv",
+                fallback="merged-filtered.csv",
+                strip_dirs=True,
+            )
+            safe_to_csv(filtered_df, output_file, index=False)
 
 
 if __name__ == "__main__":

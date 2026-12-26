@@ -3,6 +3,8 @@ import pandas as pd
 from typing import Optional
 from pathlib import Path
 from octopus_cli.crawler.tycs import TycsAPIHandler, tycs_convert_to_standard_schema
+from octopus_cli.tool.path_safety import safe_output_path
+from octopus_cli.tool.schema import safe_to_csv
 
 app = typer.Typer()
 
@@ -53,11 +55,8 @@ def get(
         
         with typer.progressbar(events, label=f"  Fetching {group.name}") as progress:
             for event in progress:
-                # Add a small delay if needed to avoid DOS, but usually sequential is slow enough
                 df = crawler.get_results(event)
                 if df is not None and not df.empty:
-                    # Provide a default competition name, user can rename later
-                    # "115" usually implies specific year event
                     comp_name = f"桃園市{year}中小運"
                     std_df = tycs_convert_to_standard_schema(df, event, group, competition_name=comp_name)
                     all_dfs.append(std_df)
@@ -65,9 +64,9 @@ def get(
     if all_dfs:
         final_df = pd.concat(all_dfs, ignore_index=True)
         if not output:
-             output = Path(f"tycs_{year}_{competition_id}.csv")
+            output = safe_output_path(Path("."), f"tycs_{year}_{competition_id}.csv", fallback="tycs_results.csv")
         
-        final_df.to_csv(output, index=False, encoding="utf-8-sig")
+        safe_to_csv(final_df, output, index=False, encoding="utf-8-sig")
         print(f"Saved {len(final_df)} records to {output}")
     else:
         print("No results found.")

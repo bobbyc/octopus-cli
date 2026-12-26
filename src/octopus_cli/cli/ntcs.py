@@ -6,6 +6,8 @@ from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskPr
 from typing import Optional
 
 from octopus_cli.crawler.ntcs import NTCSAPIHandler, ntcs_convert_to_standard_schema
+from octopus_cli.tool.path_safety import safe_output_path
+from octopus_cli.tool.schema import safe_to_csv
 
 app = typer.Typer(help="New Taipei City Sports (NTCS) crawler commands")
 console = Console()
@@ -144,7 +146,7 @@ def get_results(
     combined_df = pd.concat(all_results, ignore_index=True)
     os.makedirs(output_dir, exist_ok=True)
     output_filename = f"{competition_name}.csv"
-    output_path = os.path.join(output_dir, output_filename)
+    output_path = safe_output_path(output_dir, output_filename, fallback="ntcs_results.csv")
     
-    combined_df.to_csv(output_path, index=False, encoding="utf-8")
+    safe_to_csv(combined_df, output_path, index=False, encoding="utf-8")
     console.print(f"\n[bold green]Successfully saved {len(combined_df)} rows to: {output_path}[/bold green]")
