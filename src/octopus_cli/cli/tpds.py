@@ -15,6 +15,7 @@ from octopus_cli.crawler.tp import (
     tp_convert_to_standard_schema,
 )
 from octopus_cli.tool.path_safety import safe_output_path
+from octopus_cli.tool.schema import safe_to_csv
 
 app = typer.Typer(help="TP Division Sport (DSport) commands")
 console = Console()
@@ -151,7 +152,7 @@ def get_results(
         out_filename = f"{comp_name}.csv"
 
     out_path = safe_output_path(output_dir, out_filename, fallback="tpds_results.csv")
-    combined_df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    safe_to_csv(combined_df, out_path, index=False, encoding="utf-8-sig")
     console.print(f"[green]Saved {len(combined_df)} records to {out_path}[/green]")
 
 
@@ -208,7 +209,7 @@ def get_history(
         out_filename = f"{comp_name}_history.csv"
 
     out_path = safe_output_path(output_dir, out_filename, fallback="tpds_history.csv")
-    combined_df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    safe_to_csv(combined_df, out_path, index=False, encoding="utf-8-sig")
     console.print(f"[green]Saved {len(combined_df)} records to {out_path}[/green]")
 
 
@@ -257,5 +258,5 @@ def get_heats(
     base = f"{target_year}北市小分區" if len(areas) > 1 else get_handler(target_year, areas[0]).get_competition().name
     suffix = f"_{school}" if school else ""
     out_path = safe_output_path(output_dir, f"{base}{suffix}_heats.csv", fallback="tpds_heats.csv")
-    combined.to_csv(out_path, index=False, encoding="utf-8-sig")
+    safe_to_csv(combined, out_path, index=False, encoding="utf-8-sig")
     console.print(f"[green]Saved {len(combined)} records to {out_path}[/green]")

@@ -14,6 +14,7 @@ It mirrors the architecture of the KCSAT crawler:
 """
 
 from dataclasses import dataclass
+import logging
 from typing import List, Optional
 from bs4 import BeautifulSoup
 import pandas as pd
@@ -22,6 +23,7 @@ from .time import df_standardize_time_record
 from .session_api import SessionAPIHandler
 from octopus_cli.tool.schema import standardize_result_df
 
+logger = logging.getLogger(__name__)
 
 # KMAF specific configuration
 KMAF_BASE_URL = "http://kcc.nowforyou.com"
@@ -78,9 +80,15 @@ class KMAFAPIHandler(SessionAPIHandler):
     The site uses ASP session cookies and form POSTs to maintain state.
     """
 
-    def __init__(self, cache_dir: Optional[str] = None):
+    def __init__(self, cache_dir: Optional[str] = None, request_delay: float = 0.15):
         """Initialize the KMAF API handler."""
-        super().__init__(base_url=KMAF_BASE_URL, init_url=KMAF_QUERY_URL, cache_dir=cache_dir)
+        logger.warning("KMAF source uses plaintext HTTP (upstream limitation): %s", KMAF_BASE_URL)
+        super().__init__(
+            base_url=KMAF_BASE_URL,
+            init_url=KMAF_QUERY_URL,
+            cache_dir=cache_dir,
+            request_delay=request_delay,
+        )
         # Default encoding for this site (often Big5 or UTF-8, usually requests detects it, 
         # but we can enforce if needed. Let's rely on auto-detection first, or force utf-8 if fixtures suggest it)
 

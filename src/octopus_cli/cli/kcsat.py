@@ -17,6 +17,7 @@ from octopus_cli.crawler.kcsat import (
     combine_from_origin,
 )
 from octopus_cli.tool.path_safety import safe_output_path, sanitize_filename
+from octopus_cli.tool.schema import safe_to_csv
 
 console = Console()
 
@@ -181,7 +182,7 @@ def _get_results_logic(
             # Save final output
             safe_name = sanitize_filename(comp.name.replace("/", "-").replace(" ", ""), fallback=f"meet_{comp.id}")
             output_file = str(safe_output_path(output_dir, f"{safe_name}.csv", fallback=f"meet_{comp.id}.csv"))
-            combined_df.to_csv(output_file, index=False, encoding="utf-8")
+            safe_to_csv(combined_df, output_file, index=False, encoding="utf-8")
             console.print(f"[green]Saved {len(combined_df)} results to: {output_file}[/green]")
             
         except Exception as e:

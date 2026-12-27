@@ -14,6 +14,8 @@ from typing import List, Optional
 from bs4 import BeautifulSoup
 import pandas as pd
 
+from urllib.parse import urlencode
+
 from .time import df_standardize_time_record
 from .session_api import SessionAPIHandler
 from octopus_cli.tool.schema import standardize_result_df
@@ -21,6 +23,7 @@ from octopus_cli.tool.schema import standardize_result_df
 
 # TSA Base URL
 TSA_BASE_URL = "https://www.tainanswim.com.tw"
+DEFAULT_TSA_MAX_PAGES = 100
 
 __all__ = [
     'TSAAPIHandler',
@@ -73,9 +76,9 @@ class TSAAPIHandler(SessionAPIHandler):
     API handler for Tainan Swimming Association.
     """
 
-    def __init__(self, cache_dir: Optional[str] = None):
+    def __init__(self, cache_dir: Optional[str] = None, request_delay: float = 0.15):
         """Initialize the TSA API handler."""
-        super().__init__(base_url=TSA_BASE_URL, cache_dir=cache_dir)
+        super().__init__(base_url=TSA_BASE_URL, cache_dir=cache_dir, request_delay=request_delay)
 
     def fetch_html(self, url: str, timeout: int = 30, headers: Optional[dict] = None) -> str:
         """
@@ -93,6 +96,7 @@ class TSAAPIHandler(SessionAPIHandler):
 
         # Fetch from network
         self._ensure_session()
+        self._throttle()
         response = self.session.get(url, timeout=timeout, headers=headers)
         response.raise_for_status()
         
@@ -106,19 +110,15 @@ class TSAAPIHandler(SessionAPIHandler):
 
         return html
 
-    def get_competitions(self) -> List[Competition]:
+    def get_competitions(self, max_pages: int = DEFAULT_TSA_MAX_PAGES) -> List[Competition]:
         """
         Fetch list of all available competitions from the history page.
-        
-        Note: The history page uses pagination, effectively we currently parse 
-        the events visible on the first page or requested page. 
-        For full history we might need to crawl pages (history.asp?page=N), 
-        but for now we stick to the main list.
         """
         html = self.fetch_html(f"{self.base_url}/history.asp")
         
-        # Parse total pages
-        total_pages = parse_total_pages_from_html(html)
+        # Parse total pages and clamp to a safe upper bound
+        effective_max = max_pages if max_pages > 0 else DEFAULT_TSA_MAX_PAGES
+        total_pages = min(parse_total_pages_from_html(html), effective_max)
         
         # Get competitions from page 1
         all_competitions = parse_competitions_from_html(html)
@@ -127,8 +127,6 @@ class TSAAPIHandler(SessionAPIHandler):
         # Fetch remaining pages if any
         for page in range(2, total_pages + 1):
             try:
-                # Add delay or just fetch? 
-                # history.asp?page=2
                 page_html = self.fetch_html(f"{self.base_url}/history.asp?page={page}")
                 page_competitions = parse_competitions_from_html(page_html)
                 
@@ -137,9 +135,7 @@ class TSAAPIHandler(SessionAPIHandler):
                         all_competitions.append(comp)
                         seen_ids.add(comp.id)
                         
-            except Exception as e:
-                # Log error but continue with what we have
-                # In real app logging, print to stderr if desired
+            except Exception:
                 pass
                 
         return all_competitions
@@ -150,7 +146,8 @@ class TSAAPIHandler(SessionAPIHandler):
         
         The events are embedded in a select element on the detail page.
         """
-        url = f"{self.base_url}/history_detail.asp?id={competition_id}"
+        qs = urlencode({"id": str(competition_id)})
+        url = f"{self.base_url}/history_detail.asp?{qs}"
         html = self.fetch_html(url)
         return parse_events_from_select(html)
 
@@ -159,7 +156,8 @@ class TSAAPIHandler(SessionAPIHandler):
         Fetch results for a specific event.
         Returns a DataFrame with standardized columns.
         """
-        url = f"{self.base_url}/history_detail.asp?id={competition.id}&g_id={event.id}"
+        qs = urlencode({"id": str(competition.id), "g_id": str(event.id)})
+        url = f"{self.base_url}/history_detail.asp?{qs}"
         html = self.fetch_html(url)
         
         # Parse the raw results table

@@ -7,7 +7,8 @@ from octopus_cli.crawler.ctsa_api import (
     ctsa_team_results_to_standard_schema,
     download_meet_to_origin, combine_from_origin
 )
-from octopus_cli.tool.path_safety import sanitize_filename
+from octopus_cli.tool.path_safety import safe_output_path, sanitize_filename
+from octopus_cli.tool.schema import safe_to_csv
 from rich.console import Console
 from rich.table import Table
 from rich import print as rprint
@@ -52,8 +53,8 @@ def _list_logic(
         
         if output_dir:
             output_dir.mkdir(parents=True, exist_ok=True)
-            out_path = output_dir / f"{safe_name}.html.csv"
-            df.to_csv(out_path, index=False, sep="\t")
+            out_path = safe_output_path(output_dir, f"{safe_name}.html.csv", fallback="ctsa_output.html.csv")
+            safe_to_csv(df, out_path, index=False, sep="\t")
             rprint(f"[green]Wrote:[/green] {out_path}")
             
         _print_events_table(df)
@@ -162,12 +163,12 @@ def _get_logic(
             output_dir.mkdir(parents=True, exist_ok=True)
             safe_name = _safe_filename(meet_name)
             
-            raw_output_file = output_dir / f"{safe_name}.raw.csv"
-            raw_df.to_csv(raw_output_file, index=False, encoding="utf-8")
+            raw_output_file = safe_output_path(output_dir, f"{safe_name}.raw.csv", fallback="ctsa_output.raw.csv")
+            safe_to_csv(raw_df, raw_output_file, index=False, encoding="utf-8")
             
             standard_df = ctsa_results_to_standard_schema(raw_df, meet_name=meet_name)
-            standard_output_file = output_dir / f"{safe_name}.csv"
-            standard_df.to_csv(standard_output_file, index=False, encoding="utf-8")
+            standard_output_file = safe_output_path(output_dir, f"{safe_name}.csv", fallback="ctsa_output.csv")
+            safe_to_csv(standard_df, standard_output_file, index=False, encoding="utf-8")
             rprint(f"[green]Saved:[/green] {standard_output_file}")
         return
 
@@ -209,9 +210,9 @@ def _get_logic(
             meet_name = combined_df["賽事"].iloc[0] if "賽事" in combined_df.columns else f"Meet_{meet_id}"
             
             safe_name = _safe_filename(meet_name)
-            output_file = output_dir / f"{safe_name}.csv"
+            output_file = safe_output_path(output_dir, f"{safe_name}.csv", fallback="ctsa_output.csv")
             
-            combined_df.to_csv(output_file, index=False, encoding="utf-8")
+            safe_to_csv(combined_df, output_file, index=False, encoding="utf-8")
             rprint(f"[green]Saved Standard CSV:[/green] {output_file} ({len(combined_df)} records)")
             
             _print_results_table(combined_df.head(10))
@@ -230,13 +231,14 @@ def _write_score_links(df: pd.DataFrame, meet: Meet, origin_dir: Path) -> Path:
 
     Links are built from rsid, so they exist even before results are published.
     """
-    meet_dir = origin_dir / f"{_safe_filename(meet.name)}_{meet.id}"
+    safe_id = sanitize_filename(str(meet.id), fallback="meet", strip_dirs=True)
+    meet_dir = safe_output_path(origin_dir, f"{_safe_filename(meet.name)}_{safe_id}", fallback=f"meet_{safe_id}")
     meet_dir.mkdir(parents=True, exist_ok=True)
     cols = ["賽程編號", "開始時間", "競賽項目", "賽制", "rsid", "成績報告"]
     out = df.reindex(columns=cols).fillna("")
     out = out.rename(columns={"成績報告": "score_page_link"})
     path = meet_dir / "score_links.csv"
-    out.to_csv(path, index=False, encoding="utf-8")
+    safe_to_csv(out, path, index=False, encoding="utf-8")
     return path
 
 
@@ -267,12 +269,12 @@ def _process_meet(
         safe_name = _safe_filename(meet.name)
         
         if write_html:
-            html_path = output_dir / f"{safe_name}.html"
+            html_path = safe_output_path(output_dir, f"{safe_name}.html", fallback="ctsa_output.html")
             html_path.write_text(html, encoding="utf-8")
             rprint(f"  Saved HTML: {html_path}")
 
-        csv_path = output_dir / f"{safe_name}.html.csv"
-        df.to_csv(csv_path, index=False, sep="\t")
+        csv_path = safe_output_path(output_dir, f"{safe_name}.html.csv", fallback="ctsa_output.html.csv")
+        safe_to_csv(df, csv_path, index=False, sep="\t")
         rprint(f"  Saved TSV: {csv_path}")
 
     if score_page_link:
@@ -527,10 +529,9 @@ def get_records(
         if all_dfs:
             final_df = pd.concat(all_dfs, ignore_index=True)
             safe_name = _safe_filename(act_name)
-            out_file = output_dir / f"{safe_name}.csv"
-            final_df.to_csv(out_file, index=False, encoding="utf-8")
+            out_file = safe_output_path(output_dir, f"{safe_name}.csv", fallback="ctsa_record.csv")
+            safe_to_csv(final_df, out_file, index=False, encoding="utf-8")
             rprint(f"[green]Saved {len(final_df)} records to:[/green] {out_file}")
-            # we don't have _print_results_table locally, but wait we do! it is at line 279 in this file.
             _print_results_table(final_df.head(5))
         else:
             rprint(f"[yellow]No records found for {act_name}[/yellow]")
@@ -644,8 +645,8 @@ def get_team_results(
     if name: suffix += f"_{_safe_filename(name)}"
     
     output_dir.mkdir(parents=True, exist_ok=True)
-    out_file = output_dir / f"{safe_name}{suffix}.csv"
-    std_df.to_csv(out_file, index=False, encoding="utf-8-sig")
+    out_file = safe_output_path(output_dir, f"{safe_name}{suffix}.csv", fallback="ctsa_team.csv")
+    safe_to_csv(std_df, out_file, index=False, encoding="utf-8-sig")
     
     rprint(f"[green]Saved {len(std_df)} records to:[/green] {out_file}")
     

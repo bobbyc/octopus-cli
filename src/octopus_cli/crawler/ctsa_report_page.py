@@ -22,6 +22,11 @@ from io import StringIO
 import re
 import requests
 
+from octopus_cli.tool.schema import safe_to_csv
+from octopus_cli.tool.url_safety import validate_url
+
+CTSA_ALLOWED_HOSTS = ("ctsa.utk.com.tw",)
+
 
 @dataclass
 class EventMetadata:
@@ -150,7 +155,8 @@ class CTSAReportScorePage:
             >>> report = CTSAReportScorePage.from_url(url)
             >>> report.parse().to_csv('output.csv')
         """
-        response = requests.get(url, timeout=timeout)
+        safe_url = validate_url(url, allowed_hosts=CTSA_ALLOWED_HOSTS, allowed_schemes=("https",))
+        response = requests.get(safe_url, timeout=timeout)
         response.raise_for_status()  # Raise exception for bad status codes
         response.encoding = encoding
         html_content = response.text
@@ -386,7 +392,7 @@ class CTSAReportScorePage:
         if 'encoding' not in kwargs:
             kwargs['encoding'] = 'utf-8-sig'
 
-        df.to_csv(output_path, **kwargs)
+        safe_to_csv(df, output_path, **kwargs)
 
     def __repr__(self) -> str:
         """String representation of parser object."""

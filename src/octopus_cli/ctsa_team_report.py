@@ -23,6 +23,8 @@ from octopus_cli.crawler.ctsa_team_api import (
     build_url_with_params,
     team_report_fixture_name,
 )
+from octopus_cli.tool.path_safety import safe_output_path
+from octopus_cli.tool.schema import safe_to_csv
 
 
 def _extract_form_data(soup: BeautifulSoup, *, team_id: str) -> Dict[str, str]:
@@ -140,8 +142,8 @@ def main() -> None:
         raise SystemExit("No report tables parsed; check IDs/date or fixtures.")
 
     out_df = pd.concat(tables, ignore_index=True)
-    out_path = output_dir / f"{out_name}.team.csv"
-    out_df.to_csv(out_path, index=False, encoding="utf-8")
+    out_path = safe_output_path(output_dir, f"{out_name}.team.csv", fallback="ctsa_team.team.csv", strip_dirs=True)
+    safe_to_csv(out_df, out_path, index=False, encoding="utf-8")
     print(f"Wrote team report CSV: {out_path} ({len(out_df)} rows)")
 
 

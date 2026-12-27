@@ -3,7 +3,7 @@ import pandas as pd
 from pathlib import Path
 from typing import List, Optional
 import re
-from octopus_cli.tool.schema import STANDARD_HEATSHEET_COLUMNS, standardize_result_df
+from octopus_cli.tool.schema import STANDARD_HEATSHEET_COLUMNS, safe_to_csv, standardize_result_df
 
 def parse_page_selection(pages_str: Optional[str], total_pages: int) -> List[int]:
     """Parse page specification like '1-2', '1,3,5', '2-' into 0-based page indices."""
@@ -127,7 +127,7 @@ class TpesaPdfConverter(BasePdfConverter):
     def to_csv(self, output_path: Path):
         """Save extracted data to CSV."""
         df = self.extract()
-        df.to_csv(output_path, index=False, encoding="utf-8")
+        safe_to_csv(df, output_path, index=False, encoding="utf-8")
 
 
 class TpesaHeatsheetConverter(BasePdfConverter):
@@ -204,7 +204,7 @@ class TpesaHeatsheetConverter(BasePdfConverter):
     def to_csv(self, output_path: Path):
         """Save extracted heatsheet data to CSV."""
         df = self.extract()
-        df.to_csv(output_path, index=False, encoding="utf-8")
+        safe_to_csv(df, output_path, index=False, encoding="utf-8")
 
 
 class LionHeatsheetConverter(BasePdfConverter):
@@ -281,7 +281,7 @@ class LionHeatsheetConverter(BasePdfConverter):
     def to_csv(self, output_path: Path):
         """Save extracted heatsheet data to CSV."""
         df = self.extract()
-        df.to_csv(output_path, index=False, encoding="utf-8")
+        safe_to_csv(df, output_path, index=False, encoding="utf-8")
 
 
 class LionPdfConverter(TpesaPdfConverter):

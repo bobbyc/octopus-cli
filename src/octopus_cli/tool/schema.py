@@ -2,10 +2,57 @@
 
 from __future__ import annotations
 
-from typing import Iterable, Optional
+import re
+from typing import Any, Iterable, Optional
 import pandas as pd
 
 from octopus_cli.crawler.time import df_standardize_time_record
+
+_DASH_ONLY_RE = re.compile(r"^-+$")
+_FORMULA_PREFIX_CHARS = ("=", "+", "@")
+
+
+def sanitize_csv_cell(value: Any) -> Any:
+    """Neutralize spreadsheet formula triggers in string CSV cell values.
+
+    Strings starting with ``=``, ``+``, ``@``, ``\\t``, ``\\r``, or ``-`` (except
+    plain dash placeholders such as ``"-"`` or ``"---"``) are prefixed with a
+    single quote so spreadsheet applications treat them as literal text.
+    """
+    if not isinstance(value, str) or not value:
+        return value
+
+    if value[0] in ("\t", "\r"):
+        return f"'{value}"
+
+    stripped = value.lstrip(" \t\r\n")
+    if not stripped:
+        return value
+
+    if stripped[0] in _FORMULA_PREFIX_CHARS:
+        return f"'{value}"
+
+    if stripped[0] == "-" and not _DASH_ONLY_RE.fullmatch(stripped):
+        return f"'{value}"
+
+    return value
+
+
+def sanitize_csv_dataframe(df: pd.DataFrame) -> pd.DataFrame:
+    """Return a copy of ``df`` with spreadsheet formula triggers neutralized."""
+    out = df.copy()
+    out.columns = [sanitize_csv_cell(col) if isinstance(col, str) else col for col in out.columns]
+    for col in out.columns:
+        series = out[col]
+        if pd.api.types.is_object_dtype(series) or pd.api.types.is_string_dtype(series):
+            out[col] = series.map(sanitize_csv_cell)
+    return out
+
+
+def safe_to_csv(df: pd.DataFrame, path_or_buf: Any, *args: Any, **kwargs: Any) -> Any:
+    """Write ``df`` to CSV after neutralizing spreadsheet formula injection cells."""
+    return sanitize_csv_dataframe(df).to_csv(path_or_buf, *args, **kwargs)
+
 
 STANDARD_RESULT_COLUMNS: list[str] = [
     "名次",
